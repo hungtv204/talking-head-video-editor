@@ -1,10 +1,12 @@
-# Talking-Head Video Editor (`v1.1`)
+# Talking-Head Video Editor (`v1.2`)
 
-> **[Xem Live Interactive Preview Studio](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)** *(GitHub Pages — xem trực tiếp 19 hiệu ứng, 5 lớp L0–L4, 8 `fontPair` & 3 mẫu CTA)*
+> **[Xem Live Interactive Preview Studio](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)** *(GitHub Pages — xem trực tiếp 45 hiệu ứng: 19 Core + 26 Masterclass, 5 lớp L0–L4, 8 `fontPair` & 3 mẫu CTA)*
 
-Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tối ưu tốc độ render **đa luồng (`--workers`) + SIMD LUT grading + WebP matte**, tích hợp trọn bộ **17+2 hiệu ứng Reels**, **13 font Việt hóa offline + 8 bộ `fontPair`**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion**.
+Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tối ưu tốc độ render **đa luồng (`--workers`) + SIMD LUT grading + WebP matte**, tích hợp trọn bộ **45 hiệu ứng Reels (19 Core + 26 Masterclass Pack)**, **13 font Việt hóa offline + 8 bộ `fontPair`**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion**.
 
 ![Master Catalog Preview](examples/previews/master_catalog_sheet.jpg)
+
+![Masterclass 26 FX Pack](examples/previews/master_catalog_sheet_mc26.jpg)
 
 ---
 
@@ -12,7 +14,7 @@ Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nề
 
 | Tầng | Vai trò | Thành phần chính |
 |---|---|---|
-| **Ưu tiên #1 (Gốc & Mặc định)** | Dựng Talking-Head Reels 5 lớp nhanh, nhẹ, không cần cài Remotion | `scripts/extract_matte.py` (RVM ONNX + OpenCV contours), `scripts/effects_engine.js`, `resources/stage.html`, `scripts/load_handoff.py`, `scripts/render_reel.py`, `examples/preview_studio.html` |
+| **Ưu tiên #1 (Gốc & Mặc định)** | Dựng Talking-Head Reels 5 lớp nhanh, nhẹ, không cần cài Remotion | `scripts/extract_matte.py` (RVM ONNX + OpenCV contours), `scripts/effects_engine.js`, `scripts/masterclass_fx_pack.js`, `resources/stage.html`, `scripts/load_handoff.py`, `scripts/render_reel.py`, `examples/preview_studio.html` |
 | **Ưu tiên #2 (Mở rộng BĐS & Remotion)** | Đạo diễn tour dự án, bản đồ vệ tinh 3D, ranh giới GeoJSON, composition Remotion | `references/*.md` (14 tài liệu BĐS), `templates/effects/*.tsx`, `fetch_map_tiles.py`, `fetch_geojson_boundary.py`, `trim_hesitations.py`, `derive_plate.py`, `extract_person_alpha.py` |
 
 ---
@@ -31,7 +33,7 @@ Tự động chọn giao diện theo cột `Kênh` trong Excel Handoff, sử d�
 
 - **Catalog Preview Studio**:
   - **Xem Live trên web (GitHub Pages)**: [https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)
-  - **Mở cục bộ trên máy**: [examples/preview_studio.html](examples/preview_studio.html) (mở bằng Chrome/Edge để xem live `30fps` đủ **19 hiệu ứng**, bật/tắt **5 lớp `L0–L4`**, đổi **Design System Preset**, **`8 fontPair`**, **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**).
+  - **Mở cục bộ trên máy**: [examples/preview_studio.html](examples/preview_studio.html) (mở bằng Chrome/Edge để xem live `30fps` đủ **45 hiệu ứng** gồm tab `Core (19)` & `Master (26)`, bật/tắt **5 lớp `L0–L4`**, đổi **Design System Preset**, **`8 fontPair`**, **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**).
 - **Project Timeline Preview Studio (`--preview-only` / `--preview-serve`)**: Sinh `preview_studio_<stem>.html` trong ~1–2 giây để bấm Play/Pause, kéo timeline dự án thật qua từng effect block, đổi nhanh **8 `fontPair`** & màu thương hiệu và tải `timeline_tuned.json` trước khi render MP4.
 
 ---
@@ -62,4 +64,6 @@ python scripts/render_reel.py \
   --out "<final_v1.mp4>"
 ```
 
-Chi tiết quy ước thiết kế & thông số: [references/reels-17-design-system.md](references/reels-17-design-system.md), [references/reels-17-catalog.md](references/reels-17-catalog.md), [references/workspace-and-handoff-contract.md](references/workspace-and-handoff-contract.md).
+Chi tiết quy ước thiết kế & thông số: [references/reels-17-design-system.md](references/reels-17-design-system.md), [references/reels-17-catalog.md](references/reels-17-catalog.md), [references/masterclass-26-catalog.md](references/masterclass-26-catalog.md), [references/workspace-and-handoff-contract.md](references/workspace-and-handoff-contract.md).
+
+Timeline mẫu sẵn chạy: [examples/timeline_demo_17_effects.json](examples/timeline_demo_17_effects.json) (`17+2` Core) và [examples/timeline_demo_mc26_effects.json](examples/timeline_demo_mc26_effects.json) (`26` Masterclass FX Pack).

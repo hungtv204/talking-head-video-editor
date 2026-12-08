@@ -39,7 +39,9 @@ def get_avatar_data_url() -> str | None:
 
 def build_interactive_studio_html(poster_png: Path) -> Path:
     out_html = SKILL_ROOT / "examples" / "preview_studio.html"
-    engine_js = (SKILL_ROOT / "scripts" / "effects_engine.js").read_text(encoding="utf-8")
+    mc_pack_path = SKILL_ROOT / "scripts" / "masterclass_fx_pack.js"
+    mc_pack_js = mc_pack_path.read_text(encoding="utf-8") if mc_pack_path.exists() else ""
+    engine_js = mc_pack_js + "\n" + (SKILL_ROOT / "scripts" / "effects_engine.js").read_text(encoding="utf-8")
     stage_html = (SKILL_ROOT / "resources" / "stage.html").read_text(encoding="utf-8")
 
     css_start = stage_html.index("<style>") + len("<style>")
@@ -139,12 +141,21 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
   }}
   .fx-item:hover {{ background: rgba(255,255,255,0.05); }}
   .fx-item.active {{ background: rgba(248,228,121,0.14); border-color: rgba(248,228,121,0.45); }}
-  .fx-num {{ font-size: 11px; font-weight: 800; color: #F8E479; min-width: 38px; font-variant-numeric: tabular-nums; }}
+  .fx-num {{ font-size: 11px; font-weight: 800; color: #F8E479; min-width: 52px; font-variant-numeric: tabular-nums; }}
   .fx-name {{ font-size: 13px; font-weight: 700; color: #fff; }}
   .fx-sub {{ font-size: 11px; color: rgba(255,255,255,0.52); }}
+  .pack-tabs {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }}
+  .pack-tab {{ padding: 5px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #191D1A; color: rgba(255,255,255,0.72); font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }}
+  .pack-tab.is-active {{ background: rgba(248,228,121,0.18); color: #F8E479; border-color: rgba(248,228,121,0.5); }}
 
   .center-pane {{ display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; gap: 12px; background: radial-gradient(circle at 50% 35%, #191E1B, #090B0A); }}
-  .phone-viewport {{ position: relative; height: calc(100vh - 118px); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; border: 2px solid rgba(255,255,255,0.14); box-shadow: 0 28px 80px rgba(0,0,0,0.75); background: #000; }}
+  .phone-viewport {{
+    position: relative; height: calc(100vh - 118px); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.14); box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+    background-color: #1f2421;
+    background-image: linear-gradient(45deg, #2b312d 25%, transparent 25%), linear-gradient(-45deg, #2b312d 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2b312d 75%), linear-gradient(-45deg, transparent 75%, #2b312d 75%);
+    background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  }}
   #stage-scale-box {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: top left; }}
   .transport {{ display: flex; align-items: center; gap: 10px; background: #141816; border: 1px solid rgba(255,255,255,0.1); padding: 9px 14px; border-radius: 14px; width: min(560px, 95%); }}
   .btn {{ padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14); background: #1E2421; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }}
@@ -178,9 +189,14 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 <div class="studio-app">
   <aside class="sidebar">
     <div class="brand-top">
-      <h1>Talking-Head Video Editor v1.1</h1>
-      <p>17+2 Effects · 13 Fonts · 8 fontPairs · Excel DS</p>
-      <input id="fx-search" class="search-inp" placeholder="Tìm hiệu ứng (orbit, glass, paper...)" />
+      <h1>Talking-Head Video Editor v1.2</h1>
+      <p>45 Effects (19 Core + 26 Masterclass) · 13 Fonts · 8 fontPairs</p>
+      <input id="fx-search" class="search-inp" placeholder="Tìm hiệu ứng (orbit, banknote, dial...)" />
+      <div class="pack-tabs" id="pack-tabs">
+        <button class="pack-tab is-active" data-pack="all">Tất cả (45)</button>
+        <button class="pack-tab" data-pack="core">Core (19)</button>
+        <button class="pack-tab" data-pack="masterclass">Master (26)</button>
+      </div>
     </div>
     <div id="fx-list" class="fx-list"></div>
   </aside>
@@ -288,6 +304,7 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     frameIndex: 25,
     playing: true,
     lang: "vi",
+    packFilter: "all",
     presetKey: "studio",
     fontPair: "",
     themeMode: "studio_hybrid",
@@ -366,16 +383,23 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     const list = document.getElementById("fx-list");
     const q = filterText.trim().toLowerCase();
     list.innerHTML = "";
-    window.ReelsEffectsEngine.CATALOG.filter((m) =>
-      !q || m.name.toLowerCase().includes(q) || m.titleVi.toLowerCase().includes(q) || m.id.includes(q)
-    ).forEach((m) => {{
+    window.ReelsEffectsEngine.CATALOG.filter((m) => {{
+      if (state.packFilter !== "all" && (m.pack || "core") !== state.packFilter) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.titleVi.toLowerCase().includes(q) ||
+        m.titleEn.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q)
+      );
+    }}).forEach((m) => {{
       const el = document.createElement("div");
       el.className = "fx-item" + (m.id === state.effectId ? " active" : "");
       el.innerHTML = `<span class="fx-num">${{m.counter}}</span><div><div class="fx-name">${{m.name}}</div><div class="fx-sub">${{state.lang === "vi" ? m.titleVi : m.titleEn}}</div></div>`;
       el.onclick = () => {{
         state.effectId = m.id;
-        state.progress = 0.0;
-        state.frameIndex = 0;
+        state.progress = m.pack === "masterclass" ? (m.peakProgress || 0.65) : 0.0;
+        state.frameIndex = Math.round(state.progress * 45);
         renderSidebar(document.getElementById("fx-search").value);
         renderInspector();
         drawNow();
@@ -386,13 +410,15 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 
   function drawNow() {{
     if (!state.bgImage || !state.subjectRgbaCanvasOrImg) return;
+    const meta = window.ReelsEffectsEngine.CATALOG.find((c) => c.id === state.effectId);
+    const isCore = !meta || (meta.pack || "core") === "core";
     const hookIdx = parseInt(state.effectId.slice(0, 2), 10);
     window.ReelsEffectsEngine.renderFrame(ctxObj, {{
       ...state,
       designSystem: currentDesignSystem(),
       props: currentPropsOverride(),
-      showHookHeader: hookIdx >= 1 && hookIdx <= 8,
-      showEffectLabel: hookIdx >= 1 && hookIdx <= 17
+      showHookHeader: isCore && hookIdx >= 1 && hookIdx <= 8,
+      showEffectLabel: isCore && hookIdx >= 1 && hookIdx <= 17
     }});
     const pct = Math.round(state.progress * 100);
     document.getElementById("scrubber").value = pct;
@@ -409,6 +435,13 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
   }});
 
   document.getElementById("fx-search").addEventListener("input", (e) => renderSidebar(e.target.value));
+  document.querySelectorAll("[data-pack]").forEach((btn) => {{
+    btn.onclick = () => {{
+      state.packFilter = btn.dataset.pack;
+      document.querySelectorAll("[data-pack]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderSidebar(document.getElementById("fx-search").value);
+    }};
+  }});
   document.getElementById("btn-play").onclick = () => {{
     state.playing = !state.playing;
     document.getElementById("btn-play").textContent = state.playing ? "Pause" : "Play";
@@ -512,9 +545,14 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     }},
     setLang(l) {{
       state.lang = l;
-      renderSidebar();
+      renderSidebar(document.getElementById("fx-search").value);
       renderInspector();
       drawNow();
+    }},
+    setPackFilter(pack) {{
+      state.packFilter = pack || "all";
+      document.querySelectorAll("[data-pack]").forEach((b) => b.classList.toggle("is-active", b.dataset.pack === state.packFilter));
+      renderSidebar(document.getElementById("fx-search").value);
     }}
   }};
 
@@ -651,8 +689,70 @@ def render_static_previews(poster_png: Path) -> Path:
             cv2.imwrite(str(out_plat), cv2.resize(arr, (540, 960), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
             print(f"[build_previews] Saved CTA card {out_plat.name}")
 
+        # Render all 26 Masterclass Pack effects (20_press_front -> 45_checklist_hud)
+        mc_items = page.evaluate(
+            "() => (window.MasterclassFXPack ? window.MasterclassFXPack.CATALOG.map(e => ({ id: e.id, title: e.titleVi, peak: e.peakProgress })) : [])"
+        )
+        mc_cards: list[tuple[str, str, Path]] = []
+        for fx in mc_items:
+            payload = {
+                "bgUrl": bg_url,
+                "subjectRgbaUrl": fg_url,
+                "contour": contour_data,
+                "effectId": fx["id"],
+                "progress": fx["peak"],
+                "frameIndex": int(round(fx["peak"] * 45)),
+                "lang": "vi",
+                "safeMode": "organic",
+                "props": {},
+                "showHookHeader": False,
+                "showEffectLabel": False,
+            }
+            page.evaluate("(p) => window.renderStage(p)", payload)
+            page.wait_for_timeout(30)
+            jpg_bytes = page.screenshot(type="jpeg", quality=92)
+            arr = cv2.imdecode(np.frombuffer(jpg_bytes, np.uint8), cv2.IMREAD_COLOR)
+            out_mc = PREVIEWS_DIR / f"{fx['id']}.jpg"
+            cv2.imwrite(str(out_mc), cv2.resize(arr, (540, 960), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+            mc_cards.append((fx["id"], fx["title"], out_mc))
+            print(f"[build_previews] Saved MC card {out_mc.name}")
+
         browser.close()
     server.shutdown()
+
+    # Compose Masterclass 26-FX Sheet (6 cols x 5 rows) with Pillow for crisp Vietnamese labels
+    if mc_cards:
+        from PIL import Image, ImageDraw, ImageFont
+        cols, rows_mc = 6, 5
+        tw, th = 300, 533
+        top_b, bot_b = 30, 34
+        ch = top_b + th + bot_b
+        px, py, hh = 16, 18, 92
+        sw, sh = cols * tw + (cols + 1) * px, hh + rows_mc * ch + (rows_mc + 1) * py
+        sheet_mc = Image.new("RGB", (sw, sh), (12, 16, 14))
+        draw = ImageDraw.Draw(sheet_mc)
+        try:
+            f_h1 = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 30)
+            f_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 18)
+            f_tag = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 15)
+        except Exception:
+            f_h1 = f_sub = f_tag = ImageFont.load_default()
+        draw.text((px, 18), "TALKING-HEAD VIDEO EDITOR v1.2 — MASTERCLASS 26 FX PACK (20 -> 45)", fill=(244, 241, 234), font=f_h1)
+        draw.text((px, 56), "Tích hợp 26 hiệu ứng Masterclass song hành cùng 19 Core FX • RVM ONNX • 13 Font Việt hóa", fill=(248, 228, 121), font=f_sub)
+        for idx, (eid, title, img_p) in enumerate(mc_cards):
+            r_i, c_i = divmod(idx, cols)
+            x = px + c_i * (tw + px)
+            y = hh + py + r_i * (ch + py)
+            im = Image.open(img_p).resize((tw, th), Image.Resampling.LANCZOS)
+            draw.rectangle([x, y, x + tw, y + top_b], fill=(22, 30, 26))
+            draw.text((x + 8, y + 6), eid, fill=(248, 228, 121), font=f_tag)
+            sheet_mc.paste(im, (x, y + top_b))
+            fy = y + top_b + th
+            draw.rectangle([x, fy, x + tw, fy + bot_b], fill=(22, 30, 26))
+            draw.text((x + 8, fy + 8), title, fill=(244, 241, 234), font=f_tag)
+        mc_sheet_path = PREVIEWS_DIR / "master_catalog_sheet_mc26.jpg"
+        sheet_mc.save(mc_sheet_path, quality=90)
+        print(f"[build_previews] Masterclass 26 sheet saved: {mc_sheet_path}")
 
     legend = np.full((480, 270, 3), (14, 16, 15), dtype=np.uint8)
     cv2.putText(legend, "17+2 EFFECTS", (24, 195), cv2.FONT_HERSHEY_SIMPLEX, 0.85, (121, 228, 248), 2, cv2.LINE_AA)

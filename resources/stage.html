@@ -33,16 +33,23 @@
   #dom-l4 { z-index: 40; }
 
   /* 01 Orbit Cards */
+  .orbit-track { position: absolute; inset: 0; width: 1080px; height: 1920px; pointer-events: none; }
   .orbit-card {
-    position: absolute; width: 256px; height: 360px; border-radius: 26px;
-    background: linear-gradient(165deg, rgba(28,31,29,0.94), rgba(14,16,15,0.96));
+    position: absolute; width: 224px; height: 276px; border-radius: 24px;
+    background: linear-gradient(160deg, rgba(34,39,36,0.92), rgba(14,17,15,0.96));
+    backdrop-filter: blur(10px);
     border: 2px solid rgba(255,255,255,0.22);
-    box-shadow: 0 24px 55px rgba(0,0,0,0.62);
-    padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 22px 52px rgba(0,0,0,0.65);
+    padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
   }
-  .orbit-tag { display: inline-block; align-self: flex-start; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-weight: 800; color: var(--on-accent); letter-spacing: 0.04em; }
-  .orbit-thumb { flex: 1; margin: 14px 0; border-radius: 16px; background: radial-gradient(circle at 35% 30%, var(--accent-soft), rgba(255,255,255,0.06)); border: 1px solid rgba(255,255,255,0.1); }
-  .orbit-title { color: var(--text-primary); font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+  .orbit-tag { display: inline-block; align-self: flex-start; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: var(--on-accent); letter-spacing: 0.04em; }
+  .orbit-thumb {
+    flex: 1; margin: 12px 0; border-radius: 14px; padding: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.08), rgba(0,0,0,0.28));
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .orbit-title { color: var(--text-primary); font-family: var(--font-display); font-size: 21px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
 
   /* 02 Couch Wall */
   .couch-wall { position: absolute; left: -120px; right: -120px; top: 185px; display: flex; flex-direction: column; gap: 22px; filter: brightness(0.64); }
@@ -335,6 +342,7 @@
   <div id="dom-l3" class="layer-dom"></div>
   <div id="dom-l4" class="layer-dom"></div>
 </div>
+<script src="../scripts/masterclass_fx_pack.js"></script>
 <script src="../scripts/effects_engine.js"></script>
 <script>
   const ctxObj = {

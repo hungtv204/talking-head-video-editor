@@ -1,4 +1,4 @@
 interface:
   display_name: "Talking-Head Video Editor"
-  short_description: "17+2 rotoscoped Talking-Head Reels engine (RVM ONNX 5-layer stack, 3-platform CTA, Excel Handoff & Real-Estate extensions)"
-  default_prompt: "Sử dụng $talking-head-video-editor (ưu tiên #1 là hệ 17+2 hiệu ứng tách nền 5 lớp + nạp Design System thật từ Excel Handoff / _Brand kit, ưu tiên #2 mới tới bản đồ/Remotion BĐS) để phân tích và dựng video."
+  short_description: "v1.2: 45 rotoscoped Talking-Head Reels effects (17+2 Core + 26 Masterclass FX Pack, RVM ONNX 5-layer stack, 3-platform CTA, Excel Handoff & Real-Estate extensions)"
+  default_prompt: "Sử dụng $talking-head-video-editor (v1.2: ưu tiên #1 là hệ 45 hiệu ứng tách nền 5 lớp gồm 17+2 Core + 26 Masterclass FX Pack + nạp Design System thật từ Excel Handoff / _Brand kit, ưu tiên #2 mới tới bản đồ/Remotion BĐS) để phân tích và dựng video."

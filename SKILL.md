@@ -1,28 +1,32 @@
 ---
 name: talking-head-video-editor
 description: >-
-  Priority #1 Talking-Head 9:16 Video Editor (v1.1) with 17+2 rotoscoped visual
-  effects (RVM ONNX 5-Layer Stack, SIMD LUT grading + parallel Playwright render,
-  13 offline Vietnamese fonts + 8 fontPairs, 3-platform TikTok/Facebook/Instagram CTA,
-  and Interactive Catalog + Project Timeline Preview Studio), natively wired to
-  `chien-luoc-noi-dung-bds` Excel Handoffs (.xlsx) and `_Brand kit` real brand
-  Design Systems (studio_hybrid / brand_strict, WCAG contrast guard,
-  Zero-Fabrication). Includes Priority #2 Real-Estate & Remotion extensions.
+  Priority #1 Talking-Head 9:16 Video Editor (v1.2) with 45 rotoscoped visual
+  effects (17+2 Core + 26 Masterclass FX Pack via RVM ONNX 5-Layer Stack, SIMD
+  LUT grading + parallel Playwright render, 13 offline Vietnamese fonts + 8
+  fontPairs, 3-platform TikTok/Facebook/Instagram CTA, and Interactive Catalog +
+  Project Timeline Preview Studio), natively wired to `chien-luoc-noi-dung-bds`
+  Excel Handoffs (.xlsx) and `_Brand kit` real brand Design Systems
+  (studio_hybrid / brand_strict, WCAG contrast guard, Zero-Fabrication).
+  Includes Priority #2 Real-Estate & Remotion extensions.
 ---
 
-# Talking-Head Video Editor (`v1.1`)
+# Talking-Head Video Editor (`v1.2`)
 
 Unified production skill for vertical Talking-Head Reels, TikTok, Shorts, and Real-Estate videos (`1080×1920`, `30fps`, H.264/AAC) at **zero paid API cost**.
 
 ## Priority Architecture (2-Tier Hierarchy)
 
 1. **Priority #1 — Core Engine (`talking-head-reels-studio` Origin, Default for All Talking-Head Clips)**
-   - **17+2 Rotoscoped Effects** (`01_orbit` → `17_glass_type` + `18_kinetic_captions` + `19_social_cta` across `TikTok` / `Facebook` / `Instagram`) composited on the **5-Layer Rotoscope Stack** (`L0` Graded Plate / World → `L1` Behind-Subject FX → `L2` RVM ONNX Temporal Matte & OpenCV Contours → `L3` Foreground Props / 3-Platform CTA → `L4` Global Typography & Safe Zones).
+   - **17+2 Core + 26 Masterclass Rotoscoped Effects (45 Total)**:
+     - Core (`01_orbit` → `19_social_cta`) in `scripts/effects_engine.js`
+     - Masterclass Pack (`20_press_front` → `45_checklist_hud`, including `33_orbit_ring` v2 3D Cylinder) in `scripts/masterclass_fx_pack.js` (catalog spec: [references/masterclass-26-catalog.md](references/masterclass-26-catalog.md))
+     - Composited on the **5-Layer Rotoscope Stack** (`L0` Graded Plate / World → `L1` Behind-Subject FX → `L2` RVM ONNX Temporal Matte & OpenCV Contours → `L3` Foreground Props / 3-Platform CTA → `L4` Global Typography & Safe Zones).
    - **Direct Excel & Workspace Handoff (`scripts/load_handoff.py`)**: Reads `chien-luoc-noi-dung-bds` `.xlsx` workbooks (`Chiến lược kênh`, `Nhận diện video`, `Kho tư liệu`, `Kế hoạch 4 tuần` cols `B–Q`) and `_Brand kit/` (`Signature/SIGNATURE_*.md`, `Avatar/`, `Logo/`, `Nhac/`, `Mau-va-chu/`, `Mau-dung/`).
    - **High-Speed Parallel Playwright Chromium + FFmpeg Renderer (`scripts/render_reel.py`)**: SIMD uint8 LUT grading (`~25×` faster color grade), WebP alpha L2 matte transfer, and `--workers N` parallel Playwright chunk rendering (`auto` defaults up to `4` workers on multi-core CPUs) -> lossless concat -> audio/SFX mix + `alimiter`, `5×4` contact sheet, `DANH_SACH_TEP_DA_DUNG.md`, and `<stem>_qa_report.json` (`renderStats`).
    - **13 Offline Vietnamese Fonts + 8 Curated `fontPair` Presets**: Bundled in `assets/fonts/` (`90` `.woff2` files, `2.22 MB`) and selectable via `--font-pair` or interactive Preview Studio (`editorial-luxury`, `b2b-executive`, `tech-blueprint`, `whiteboard-marker`, `chalk-sketch`, `bold-viral-hook`, `poetic-essay`, `modern-storyteller`).
    - **Dual Interactive Preview Studio (`v3`)**:
-     - Catalog Audition: [examples/preview_studio.html](examples/preview_studio.html) (`19` effects, `L0–L4` toggles, 8 `fontPair`s, Brand Presets, 3-platform CTA).
+     - Catalog Audition: [examples/preview_studio.html](examples/preview_studio.html) (`45` effects with `Core (19)` / `Masterclass (26)` filter tabs, `L0–L4` toggles, 8 `fontPair`s, Brand Presets, 3-platform CTA).
      - Project Timeline Scrubber (`--preview-only` / `--preview-serve`): generates `preview_studio_<stem>.html` in `~1–2s` to scrub the real project timeline, toggle `fontPair` / `studio_hybrid` / `brand_strict` / colors / CTA platform live, and export updated `timeline.json` before committing to full MP4 render.
 
 2. **Priority #2 — Supplementary Extensions (Real-Estate & Remotion from `video-director-bds`)**
@@ -52,7 +56,7 @@ Read [references/workspace-and-handoff-contract.md](references/workspace-and-han
 python scripts/load_handoff.py --excel "<workbook.xlsx>" --video-id BDS-01 --theme-mode studio_hybrid
 ```
 - Verify `status == "Đã duyệt"`, inspect `missingFiles` and `warnings`.
-- Draft `timeline.json` following [examples/timeline_demo_17_effects.json](examples/timeline_demo_17_effects.json) and effect specs in [references/reels-17-catalog.md](references/reels-17-catalog.md) & [references/reels-17-design-system.md](references/reels-17-design-system.md).
+- Draft `timeline.json` following [examples/timeline_demo_17_effects.json](examples/timeline_demo_17_effects.json) or [examples/timeline_demo_mc26_effects.json](examples/timeline_demo_mc26_effects.json) and effect specs in [references/reels-17-catalog.md](references/reels-17-catalog.md), [references/masterclass-26-catalog.md](references/masterclass-26-catalog.md) & [references/reels-17-design-system.md](references/reels-17-design-system.md).
 
 ### Step 2: Temporal Rotoscoping (`scripts/extract_matte.py`)
 ```bash

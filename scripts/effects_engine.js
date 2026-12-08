@@ -434,6 +434,20 @@
     }
   ];
 
+  // Tag core effects and merge Masterclass 26-Effect Pack if loaded
+  CATALOG.forEach((c) => { c.pack = "core"; });
+  if (global.MasterclassFXPack && Array.isArray(global.MasterclassFXPack.CATALOG)) {
+    global.MasterclassFXPack.CATALOG.forEach((c) => CATALOG.push(c));
+  }
+
+  function resolveEffectId(rawId) {
+    if (!rawId) return "01_orbit";
+    if (global.MasterclassFXPack && global.MasterclassFXPack.ALIASES && global.MasterclassFXPack.ALIASES[rawId]) {
+      return global.MasterclassFXPack.ALIASES[rawId];
+    }
+    return rawId;
+  }
+
   // ── Cached Offscreen Canvases for Heavy Pixel Passes ───────────────────────
   let offSubject = null;
   let offMask = null;
@@ -756,42 +770,122 @@
   }
 
   // ── DOM Layer Builders (L1 / L3 / L4) ──────────────────────────────────────
-  function renderOrbitCardsHTML(cards, p, isFront) {
-    const n = cards.length || 5;
-    const rx = 385;
-    const ry = 76;
-    const cy = 940;
+  function orbitThumbSVG(idx, accent) {
+    const c = esc(accent || "#F8E479");
+    switch (idx % 5) {
+      case 0: // Audio waveform timeline
+        return `<svg viewBox="0 0 160 88" width="100%" height="100%">
+          <rect x="6" y="42" width="148" height="4" rx="2" fill="rgba(255,255,255,0.12)"/>
+          ${[16, 30, 52, 38, 66, 44, 72, 34, 58, 28, 46, 20].map((h, k) =>
+            `<rect x="${12 + k * 12}" y="${44 - h / 2}" width="6" height="${h}" rx="3" fill="${k < 7 ? c : "rgba(255,255,255,0.34)"}"/>`
+          ).join("")}
+          <line x1="94" y1="6" x2="94" y2="82" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 3"/>
+        </svg>`;
+      case 1: // Growth chart curve
+        return `<svg viewBox="0 0 160 88" width="100%" height="100%">
+          <path d="M12 70 L46 66 L76 58 L108 38 L146 14" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 70 L46 66 L76 58 L108 38 L146 14 L146 78 L12 78 Z" fill="${c}" opacity="0.16"/>
+          <circle cx="146" cy="14" r="5" fill="#FFFFFF" stroke="${c}" stroke-width="2.5"/>
+        </svg>`;
+      case 2: // 9:16 video play reticle
+        return `<svg viewBox="0 0 160 88" width="100%" height="100%">
+          <rect x="52" y="8" width="56" height="72" rx="10" fill="rgba(255,255,255,0.06)" stroke="${c}" stroke-width="2"/>
+          <polygon points="74,34 74,54 92,44" fill="${c}"/>
+          <path d="M22 20 L34 20 M22 20 L22 32 M138 20 L126 20 M138 20 L138 32 M22 68 L34 68 M22 68 L22 56 M138 68 L126 68 M138 68 L138 56" stroke="rgba(255,255,255,0.38)" stroke-width="2" fill="none"/>
+        </svg>`;
+      case 3: // Speed / Retention bars
+        return `<svg viewBox="0 0 160 88" width="100%" height="100%">
+          ${[0.52, 0.88, 0.68, 0.96].map((w, k) =>
+            `<rect x="14" y="${12 + k * 18}" width="132" height="10" rx="5" fill="rgba(255,255,255,0.1)"/>
+             <rect x="14" y="${12 + k * 18}" width="${Math.round(132 * w)}" height="10" rx="5" fill="${k === 3 ? c : "rgba(255,255,255,0.72)"}"/>`
+          ).join("")}
+        </svg>`;
+      default: // Color grade 3-wheel LUT rings
+        return `<svg viewBox="0 0 160 88" width="100%" height="100%">
+          <circle cx="54" cy="44" r="24" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2.5"/>
+          <circle cx="80" cy="44" r="24" fill="none" stroke="${c}" stroke-width="3"/>
+          <circle cx="106" cy="44" r="24" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5"/>
+          <circle cx="80" cy="44" r="5" fill="${c}"/>
+        </svg>`;
+    }
+  }
+
+  function renderOrbitCardsHTML(cards, p, isFront, ds) {
+    const list = cards && cards.length ? cards : [{ title: "AI Reels", tag: "FX", accent: "#F8E479" }];
+    const n = list.length;
+    const cx = W / 2;
+    const cy = 945;
+    const rx = 415;
+    const ry = 175;
+    const tiltY = -42;
+
+    const enter = easeOutCubic(clamp01(p / 0.22));
+    const curRx = lerp(rx * 0.74, rx, enter);
+    const curRy = lerp(ry * 0.74, ry, enter);
+    const rotOffset = p * Math.PI * 1.45 + (1 - enter) * 0.55 + 0.42;
+
+    // Split Orbital Halo Track SVG (rear arc L1 / front arc L3)
+    const trackAccent = esc((ds && ds.accent) || "#F8E479");
+    const steps = 36;
+    const pts = [];
+    for (let s = 0; s <= steps; s++) {
+      const th = (s / steps) * Math.PI * 2;
+      const zz = Math.cos(th);
+      if ((isFront && zz >= -0.04) || (!isFront && zz <= 0.04)) {
+        const px = cx + Math.sin(th) * curRx;
+        const py = cy + zz * curRy + Math.sin(th) * tiltY;
+        pts.push({ px, py, th });
+      }
+    }
+    let trackSvg = "";
+    if (pts.length > 1) {
+      // Split continuous arc segments when crossing z=0
+      const dStr = pts
+        .map((pt, idx) => `${idx === 0 || Math.abs(pt.px - pts[idx - 1].px) > 120 ? "M" : "L"}${pt.px.toFixed(1)} ${pt.py.toFixed(1)}`)
+        .join(" ");
+      trackSvg = `<svg class="orbit-track" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+        <path d="${dStr}" fill="none" stroke="${trackAccent}" stroke-width="${isFront ? 2.5 : 1.6}" stroke-dasharray="${isFront ? "none" : "8 8"}" opacity="${(enter * (isFront ? 0.36 : 0.2)).toFixed(3)}"/>
+      </svg>`;
+    }
+
     const items = [];
     for (let i = 0; i < n; i++) {
       const base = (i / n) * Math.PI * 2;
-      const angle = base + p * Math.PI * 1.35 + 0.35;
+      const angle = base + rotOffset;
       const z = Math.cos(angle);
       if ((isFront && z < 0) || (!isFront && z >= 0)) continue;
-      const x = W / 2 + Math.sin(angle) * rx;
-      const y = cy + Math.sin(angle * 0.5) * 28 - z * ry;
-      const sc = lerp(0.72, 1.06, (z + 1) / 2);
-      const rotY = Math.sin(angle) * -28;
-      const bright = z < 0 ? 0.78 : 1.0;
-      const card = cards[i % cards.length];
-      items.push({ x, y, z, sc, rotY, bright, card });
+      const x = cx + Math.sin(angle) * curRx;
+      const y = cy + z * curRy + Math.sin(angle) * tiltY;
+      const sc = lerp(0.64, 1.04, (z + 1) / 2);
+      const rotY = Math.sin(angle) * -50;
+      const rotX = z * 6;
+      const blur = z < 0 ? lerp(2.5, 0.4, z + 1) : 0;
+      const bright = z < 0 ? lerp(0.56, 0.80, z + 1) : 1.0;
+      const alpha = enter * (z < 0 ? lerp(0.74, 0.94, z + 1) : 1.0);
+      const card = list[i % list.length];
+      const isStrict = ds && ds.themeMode === "brand_strict";
+      const accentColor = isStrict ? ds.accent : (card.accent || (ds && ds.accent) || "#F8E479");
+      items.push({ i, x, y, z, sc, rotY, rotX, blur, bright, alpha, card, accentColor });
     }
     items.sort((a, b) => a.z - b.z);
-    return items
+    const cardsHtml = items
       .map(
-        ({ x, y, sc, rotY, bright, card }) => `
+        ({ i, x, y, z, sc, rotY, rotX, blur, bright, alpha, card, accentColor }) => `
       <div class="orbit-card" style="
         left:${x.toFixed(1)}px; top:${y.toFixed(1)}px;
-        transform:translate(-50%,-50%) perspective(900px) rotateY(${rotY.toFixed(1)}deg) scale(${sc.toFixed(3)});
-        filter:brightness(${bright});
+        opacity:${alpha.toFixed(3)};
+        border-color:${z >= 0.45 ? hexToRgba(accentColor, 0.52) : "rgba(255,255,255,0.22)"};
+        transform:translate(-50%,-50%) perspective(950px) rotateY(${rotY.toFixed(1)}deg) rotateX(${rotX.toFixed(1)}deg) scale(${sc.toFixed(3)});
+        filter:brightness(${bright.toFixed(2)})${blur > 0.1 ? ` blur(${blur.toFixed(2)}px)` : ""};
+        box-shadow:0 22px 52px rgba(0,0,0,0.65)${z > 0.35 ? `, 0 0 28px ${hexToRgba(accentColor, 0.22)}` : ""};
       ">
-        <div class="orbit-tag" style="background:${esc(card.accent || "#F8E479")}">${esc(card.tag)}</div>
-        <div class="orbit-body">
-          <div class="orbit-thumb"></div>
-          <div class="orbit-title">${esc(card.title)}</div>
-        </div>
+        <div class="orbit-tag" style="background:${esc(accentColor)}">${esc(card.tag)}</div>
+        <div class="orbit-thumb" style="border-color:${hexToRgba(accentColor, 0.24)}">${orbitThumbSVG(i, accentColor)}</div>
+        <div class="orbit-title">${esc(card.title)}</div>
       </div>`
       )
       .join("");
+    return trackSvg + cardsHtml;
   }
 
   function renderCouchWallHTML(labels, p) {
@@ -1340,17 +1434,31 @@
     applyDesignTokens(ctxObj.stageRoot, ds);
 
     const lang = state.lang || "vi";
-    const effectId = state.effectId || "01_orbit";
+    const effectId = resolveEffectId(state.effectId || "01_orbit");
     const p = clamp01(state.progress ?? 0.5);
     const frame = state.frameIndex ?? Math.round(p * 45);
     const meta = CATALOG.find((c) => c.id === effectId) || CATALOG[0];
     const baseProps =
       effectId === "19_social_cta" && state.props && (state.props.name || state.props.zeroFabrication)
         ? {}
-        : (meta.defaultProps && (meta.defaultProps[lang] || meta.defaultProps.en)) || {};
+        : (meta.defaultProps && (meta.defaultProps[lang] || meta.defaultProps.en || meta.defaultProps.vi)) || {};
     const props = Object.assign({}, baseProps, state.props || {});
 
     const subjectCanvas = buildSubjectCanvas(state);
+
+    if (meta && meta.pack === "masterclass" && global.MasterclassFXPack) {
+      if (ctxObj.stageRoot) {
+        ctxObj.stageRoot.style.transform = "scale(1)";
+        ctxObj.stageRoot.style.filter = "none";
+      }
+      global.MasterclassFXPack.render(ctxObj, state, meta, ds, layers, subjectCanvas, props);
+      if (layers.L4 && state.caption) {
+        const capDiv = document.createElement("div");
+        capDiv.innerHTML = renderCaptionsHTML(state.caption, false, state.safeMode || "organic", false);
+        while (capDiv.firstChild) domL4.appendChild(capDiv.firstChild);
+      }
+      return;
+    }
 
     // ── Compute Spatial Transforms (Digital Zoom / Whip Zoom / Vertigo / Pull-Back / Green Screen) ──
     let l0Scale = 1, l0X = 0, l0Y = 0, l0Blur = 0, l0Bright = 1;
@@ -1537,7 +1645,7 @@
     // ════════════════════ LAYER 1 (Behind-Subject World & FX) ════════════════════
     if (layers.L1) {
       if (effectId === "01_orbit") {
-        domL1.innerHTML = renderOrbitCardsHTML(props.cards || [], p, false);
+        domL1.innerHTML = renderOrbitCardsHTML(props.cards || [], p, false, ds);
       } else if (effectId === "02_couch_wall") {
         domL1.innerHTML = renderCouchWallHTML(props.labels || [], p);
       } else if (effectId === "03_ui_world") {
@@ -1621,7 +1729,7 @@
     // ════════════════════ LAYER 3 (Foreground Props & Frames) ════════════════════
     if (layers.L3) {
       if (effectId === "01_orbit") {
-        domL3.innerHTML = renderOrbitCardsHTML(props.cards || [], p, true);
+        domL3.innerHTML = renderOrbitCardsHTML(props.cards || [], p, true, ds);
       } else if (effectId === "04_frame_break") {
         const t = easeOutCubic(clamp01(p * 1.9));
         const cw = lerp(W, W * (props.cardScale || 0.60), t);

@@ -71,6 +71,33 @@ DEFAULT_SFX_MAP = {
     "16_cover_story": ["shutter-modern.wav"],
     "17_glass_type": ["ding.wav"],
     "19_social_cta": ["mouse-click.wav", "ding.wav"],
+    # Masterclass 26-Effect Pack (20_press_front -> 45_checklist_hud)
+    "20_press_front": ["page-turn.wav"],
+    "21_paper_tear": ["page-turn.wav"],
+    "22_blade_slice": ["whip.wav"],
+    "23_editorial_flash": ["switch.wav"],
+    "24_post_wall": ["tick.wav", "ding.wav"],
+    "25_predict_keys": ["tick.wav", "mouse-click.wav"],
+    "26_day_dial": ["tick.wav", "whoosh.wav"],
+    "27_letter_dive": ["whip.wav"],
+    "28_live_cursor": ["mouse-click.wav", "whoosh.wav"],
+    "29_blow_away": ["whoosh.wav"],
+    "30_voice_note": ["switch.wav", "ding.wav"],
+    "31_layer_explode": ["whoosh.wav"],
+    "32_sketch_words": ["page-turn.wav"],
+    "33_orbit_ring": ["whoosh.wav"],
+    "34_incoming_call": ["ding.wav", "mouse-click.wav"],
+    "35_clone_row": ["whoosh.wav"],
+    "36_code_body": ["tick.wav", "switch.wav"],
+    "37_comment_drop": ["tick.wav", "mouse-click.wav"],
+    "38_follow_pill": ["mouse-click.wav", "ding.wav"],
+    "39_head_stack": ["soft-impact.wav"],
+    "40_rack_focus": ["whoosh.wav"],
+    "41_banknote": ["page-turn.wav", "ding.wav"],
+    "42_impact_frame": ["soft-impact.wav"],
+    "43_dolly_zoom": ["whoosh.wav"],
+    "44_highlight_captions": ["tick.wav"],
+    "45_checklist_hud": ["switch.wav", "tick.wav"],
 }
 
 
@@ -610,7 +637,9 @@ def build_project_preview_html(
     css_start = stage_html.index("<style>") + len("<style>")
     css_end = stage_html.index("</style>")
     stage_css = stage_html[css_start:css_end]
-    engine_js = (SKILL_ROOT / "scripts" / "effects_engine.js").read_text(encoding="utf-8")
+    mc_pack_path = SKILL_ROOT / "scripts" / "masterclass_fx_pack.js"
+    mc_pack_js = mc_pack_path.read_text(encoding="utf-8") if mc_pack_path.exists() else ""
+    engine_js = mc_pack_js + "\n" + (SKILL_ROOT / "scripts" / "effects_engine.js").read_text(encoding="utf-8")
 
     # Select uniform timestamps at preview_fps (capped) + midpoints of every effect block
     step = max(1, int(round(fps / max(0.5, preview_fps))))

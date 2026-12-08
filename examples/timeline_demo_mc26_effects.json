@@ -1,0 +1,49 @@
+{
+  "project": "Talking-Head Reels Studio — Masterclass 26 FX Pack Showcase",
+  "sourceVideo": "examples/demo_assets/demo_talking_head.mp4",
+  "matteDir": "examples/demo_assets/matte",
+  "fps": 30,
+  "lang": "vi",
+  "grade": true,
+  "sourceAudioVolume": 0.0,
+  "sfxVolume": 0.42,
+  "hookHeader": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 12.0,
+    "line1": "26 hiệu ứng Masterclass",
+    "line2": "tách nền 5 lớp 100% cục bộ"
+  },
+  "effects": [
+    { "start": 0.0, "end": 1.2, "effectId": "20_press_front", "counter": "01/26", "label": "press front" },
+    { "start": 1.2, "end": 2.4, "effectId": "21_paper_tear", "counter": "02/26", "label": "paper tear" },
+    { "start": 2.4, "end": 3.6, "effectId": "22_blade_slice", "counter": "03/26", "label": "blade slice" },
+    { "start": 3.6, "end": 4.8, "effectId": "23_editorial_flash", "counter": "04/26", "label": "editorial flash" },
+    { "start": 4.8, "end": 6.0, "effectId": "24_post_wall", "counter": "05/26", "label": "post wall" },
+    { "start": 6.0, "end": 7.2, "effectId": "25_predict_keys", "counter": "06/26", "label": "predict keys" },
+    { "start": 7.2, "end": 8.4, "effectId": "26_day_dial", "counter": "07/26", "label": "day dial" },
+    { "start": 8.4, "end": 9.6, "effectId": "27_letter_dive", "counter": "08/26", "label": "letter dive" },
+    { "start": 9.6, "end": 10.8, "effectId": "28_live_cursor", "counter": "09/26", "label": "live cursor" },
+    { "start": 10.8, "end": 12.0, "effectId": "29_blow_away", "counter": "10/26", "label": "blow away" },
+    { "start": 12.0, "end": 13.2, "effectId": "30_voice_note", "counter": "11/26", "label": "voice note" },
+    { "start": 13.2, "end": 14.4, "effectId": "31_layer_explode", "counter": "12/26", "label": "layer explode" },
+    { "start": 14.4, "end": 15.6, "effectId": "32_sketch_words", "counter": "13/26", "label": "sketch words" },
+    { "start": 15.6, "end": 16.8, "effectId": "33_orbit_ring", "counter": "14/26", "label": "orbit ring" },
+    { "start": 16.8, "end": 18.0, "effectId": "34_incoming_call", "counter": "15/26", "label": "incoming call" },
+    { "start": 18.0, "end": 19.2, "effectId": "35_clone_row", "counter": "16/26", "label": "clone row" },
+    { "start": 19.2, "end": 20.4, "effectId": "36_code_body", "counter": "17/26", "label": "code body" },
+    { "start": 20.4, "end": 21.6, "effectId": "37_comment_drop", "counter": "18/26", "label": "comment drop" },
+    { "start": 21.6, "end": 22.8, "effectId": "38_follow_pill", "counter": "19/26", "label": "follow pill" },
+    { "start": 22.8, "end": 24.0, "effectId": "39_head_stack", "counter": "20/26", "label": "head stack" },
+    { "start": 24.0, "end": 25.2, "effectId": "40_rack_focus", "counter": "21/26", "label": "rack focus" },
+    { "start": 25.2, "end": 26.4, "effectId": "41_banknote", "counter": "22/26", "label": "banknote" },
+    { "start": 26.4, "end": 27.6, "effectId": "42_impact_frame", "counter": "23/26", "label": "impact frame" },
+    { "start": 27.6, "end": 28.8, "effectId": "43_dolly_zoom", "counter": "24/26", "label": "dolly zoom" },
+    { "start": 28.8, "end": 30.0, "effectId": "44_highlight_captions", "counter": "25/26", "label": "highlight captions" },
+    { "start": 30.0, "end": 31.2, "effectId": "45_checklist_hud", "counter": "26/26", "label": "checklist hud" }
+  ],
+  "captions": [
+    { "start": 28.8, "end": 29.4, "text": "nhấn mạnh **từ khóa chính**" },
+    { "start": 29.4, "end": 30.0, "text": "giữ nhịp **thu hút người xem**" }
+  ]
+}
