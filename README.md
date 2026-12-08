@@ -1,5 +1,7 @@
 # Talking-Head Video Editor (`v1.1`)
 
+> **[Xem Live Interactive Preview Studio](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)** *(GitHub Pages — xem trực tiếp 19 hiệu ứng, 5 lớp L0–L4, 8 `fontPair` & 3 mẫu CTA)*
+
 Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tối ưu tốc độ render **đa luồng (`--workers`) + SIMD LUT grading + WebP matte**, tích hợp trọn bộ **17+2 hiệu ứng Reels**, **13 font Việt hóa offline + 8 bộ `fontPair`**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion**.
 
 ![Master Catalog Preview](examples/previews/master_catalog_sheet.jpg)
@@ -27,7 +29,9 @@ Tự động chọn giao diện theo cột `Kênh` trong Excel Handoff, sử d�
 
 ## 3. Interactive Preview Studio v3 & Project Timeline Scrubber
 
-- **Catalog Preview Studio ([examples/preview_studio.html](examples/preview_studio.html))**: Mở trực tiếp bằng Chrome/Edge để xem live `30fps` đủ **19 hiệu ứng**, bật/tắt **5 lớp `L0–L4`**, đổi **Design System Preset**, **`8 fontPair`**, **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**.
+- **Catalog Preview Studio**:
+  - **Xem Live trên web (GitHub Pages)**: [https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)
+  - **Mở cục bộ trên máy**: [examples/preview_studio.html](examples/preview_studio.html) (mở bằng Chrome/Edge để xem live `30fps` đủ **19 hiệu ứng**, bật/tắt **5 lớp `L0–L4`**, đổi **Design System Preset**, **`8 fontPair`**, **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**).
 - **Project Timeline Preview Studio (`--preview-only` / `--preview-serve`)**: Sinh `preview_studio_<stem>.html` trong ~1–2 giây để bấm Play/Pause, kéo timeline dự án thật qua từng effect block, đổi nhanh **8 `fontPair`** & màu thương hiệu và tải `timeline_tuned.json` trước khi render MP4.
 
 ---
