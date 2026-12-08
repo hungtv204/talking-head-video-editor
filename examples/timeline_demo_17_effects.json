@@ -1,0 +1,44 @@
+{
+  "project": "Talking-Head Reels Studio — 17+2 Showcase",
+  "sourceVideo": "examples/demo_assets/demo_talking_head.mp4",
+  "matteDir": "examples/demo_assets/matte",
+  "fps": 30,
+  "lang": "vi",
+  "grade": true,
+  "sourceAudioVolume": 0.0,
+  "sfxVolume": 0.42,
+  "hookHeader": {
+    "enabled": true,
+    "start": 0.0,
+    "end": 9.8,
+    "line1": "17 hiệu ứng video",
+    "line2": "AI tự dựng chuẩn studio"
+  },
+  "effects": [
+    { "start": 0.0, "end": 1.2, "effectId": "01_orbit", "counter": "01/17", "label": "orbit" },
+    { "start": 1.2, "end": 2.4, "effectId": "02_couch_wall", "counter": "02/17", "label": "couch wall" },
+    { "start": 2.4, "end": 3.6, "effectId": "03_ui_world", "counter": "03/17", "label": "ui world" },
+    { "start": 3.6, "end": 4.8, "effectId": "04_frame_break", "counter": "04/17", "label": "frame break" },
+    { "start": 4.8, "end": 6.0, "effectId": "05_digital_zoom", "counter": "05/17", "label": "digital zoom" },
+    { "start": 6.0, "end": 7.2, "effectId": "06_phone_mockup", "counter": "06/17", "label": "phone mockup" },
+    { "start": 7.2, "end": 8.4, "effectId": "07_checklist", "counter": "07/17", "label": "checklist" },
+    { "start": 8.4, "end": 9.6, "effectId": "08_headline_wall", "counter": "08/17", "label": "headline wall" },
+    { "start": 9.6, "end": 10.8, "effectId": "09_zoom_through_cut", "counter": "09/17", "label": "zoom-through cut" },
+    { "start": 10.8, "end": 12.0, "effectId": "10_chart_grow", "counter": "10/17", "label": "chart grow" },
+    { "start": 12.0, "end": 13.4, "effectId": "11_pull_back_reveal", "counter": "11/17", "label": "pull-back reveal" },
+    { "start": 13.4, "end": 14.6, "effectId": "12_green_screen", "counter": "12/17", "label": "green screen" },
+    { "start": 14.6, "end": 15.8, "effectId": "13_paper_cut", "counter": "13/17", "label": "paper cut" },
+    { "start": 15.8, "end": 17.0, "effectId": "14_doodle_boil", "counter": "14/17", "label": "doodle boil" },
+    { "start": 17.0, "end": 18.2, "effectId": "15_vertigo", "counter": "15/17", "label": "vertigo" },
+    { "start": 18.2, "end": 19.4, "effectId": "16_cover_story", "counter": "16/17", "label": "cover story" },
+    { "start": 19.4, "end": 20.6, "effectId": "17_glass_type", "counter": "17/17", "label": "glass type" },
+    { "start": 20.6, "end": 24.4, "effectId": "18_kinetic_captions", "showLabel": false },
+    { "start": 24.4, "end": 29.0, "effectId": "19_social_cta", "showLabel": false }
+  ],
+  "captions": [
+    { "start": 20.6, "end": 22.4, "text": "trọn bộ hệ thống **17 hiệu ứng Reels**" },
+    { "start": 22.4, "end": 24.4, "text": "tách nền tự động **100% cho anh**" },
+    { "start": 24.4, "end": 26.8, "text": "chỉ cần bình luận **STUDIO**", "position": "top" },
+    { "start": 26.8, "end": 29.0, "text": "và theo dõi để nhận **template mới**", "position": "top" }
+  ]
+}

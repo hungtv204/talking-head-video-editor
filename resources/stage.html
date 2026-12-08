@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>Talking-Head Video Editor — Render Stage</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css" />
+<style>
+  :root {
+    --primary: #101211;
+    --accent: #F8E479;
+    --accent-glow: #C8CE71;
+    --accent-soft: rgba(248, 228, 121, 0.16);
+    --accent-border: rgba(248, 228, 121, 0.42);
+    --on-accent: #111210;
+    --surface-dark: rgba(16, 18, 17, 0.86);
+    --surface-light: #EDEEE2;
+    --text-primary: #FFFFFF;
+    --text-dark: #1F1F1D;
+    --font-display: "Be Vietnam Pro", sans-serif;
+    --font-body: "Be Vietnam Pro", sans-serif;
+    --font-serif: "Playfair Display", serif;
+    --font-impact: "Anton", "Be Vietnam Pro", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #080a09; font-family: var(--font-body); }
+  #stage-root { position: relative; width: 1080px; height: 1920px; overflow: hidden; transform-origin: center center; font-family: var(--font-body); }
+  .layer-canvas, .layer-dom { position: absolute; inset: 0; width: 1080px; height: 1920px; pointer-events: none; }
+  #c-l0 { z-index: 0; }
+  #c-l1 { z-index: 10; }
+  #dom-l1 { z-index: 11; }
+  #c-l2 { z-index: 20; }
+  #dom-l3 { z-index: 30; }
+  #dom-l4 { z-index: 40; }
+
+  /* 01 Orbit Cards */
+  .orbit-card {
+    position: absolute; width: 256px; height: 360px; border-radius: 26px;
+    background: linear-gradient(165deg, rgba(28,31,29,0.94), rgba(14,16,15,0.96));
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: 0 24px 55px rgba(0,0,0,0.62);
+    padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .orbit-tag { display: inline-block; align-self: flex-start; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-weight: 800; color: var(--on-accent); letter-spacing: 0.04em; }
+  .orbit-thumb { flex: 1; margin: 14px 0; border-radius: 16px; background: radial-gradient(circle at 35% 30%, var(--accent-soft), rgba(255,255,255,0.06)); border: 1px solid rgba(255,255,255,0.1); }
+  .orbit-title { color: var(--text-primary); font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+
+  /* 02 Couch Wall */
+  .couch-wall { position: absolute; left: -120px; right: -120px; top: 185px; display: flex; flex-direction: column; gap: 22px; filter: brightness(0.64); }
+  .cw-row { display: flex; gap: 22px; will-change: transform; }
+  .cw-tile {
+    flex: 0 0 360px; height: 260px; border-radius: 20px; padding: 20px;
+    background: linear-gradient(155deg, #2b302d, #151816);
+    border: 1.5px solid rgba(255,255,255,0.16);
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+  }
+  .cw-chip { align-self: flex-start; background: var(--accent-soft); color: var(--accent); padding: 5px 12px; border-radius: 999px; font-size: 16px; font-weight: 800; }
+  .cw-txt { color: #eef0ea; font-size: 26px; font-weight: 700; line-height: 1.22; }
+
+  /* 03 UI World */
+  .ui-world-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+  .ui-wordmark { margin-top: 168px; font-family: var(--font-serif); font-size: 54px; font-weight: 600; color: var(--text-dark); letter-spacing: -0.02em; }
+  .ui-prompt-card {
+    margin-top: 265px; width: 920px; min-height: 184px; border-radius: 28px;
+    background: #FFFFFF; border: 1px solid rgba(31,31,29,0.08);
+    box-shadow: 0 22px 60px rgba(0,0,0,0.10);
+    padding: 28px 32px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .ui-prompt-text { font-size: 32px; font-weight: 500; color: var(--text-dark); letter-spacing: -0.01em; }
+  .ui-caret { color: var(--text-dark); font-weight: 700; }
+  .ui-prompt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 26px; }
+  .ui-icons { display: flex; gap: 22px; font-size: 28px; color: #666660; font-weight: 600; }
+  .ui-send { width: 52px; height: 52px; border-radius: 14px; background: var(--primary); color: #fff; font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+  /* 04 Frame Break */
+  .fb-bezel { position: absolute; border: 2px solid rgba(255,255,255,0.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+
+  /* 06 Phone Mockup */
+  .phone-mockup-wrap {
+    position: absolute; right: 42px; top: 315px; width: 455px; height: 870px;
+    border-radius: 56px; padding: 16px;
+    background: linear-gradient(145deg, #272b29, #0c0e0d);
+    border: 3px solid rgba(255,255,255,0.22);
+    box-shadow: -28px 34px 70px rgba(0,0,0,0.72);
+    display: flex; flex-direction: column;
+  }
+  .phone-notch { width: 132px; height: 28px; border-radius: 999px; background: #050606; margin: 10px auto 18px; }
+  .phone-screen {
+    flex: 1; border-radius: 40px; background: var(--surface-dark);
+    padding: 36px 26px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .phone-head { color: var(--text-primary); font-family: var(--font-display); font-size: 29px; font-weight: 800; text-align: center; line-height: 1.25; }
+  .phone-steps { display: flex; flex-direction: column; gap: 18px; margin: 26px 0; }
+  .phone-step {
+    display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px;
+    background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.45); font-size: 22px; font-weight: 600;
+  }
+  .phone-step.is-ok { background: var(--accent-soft); color: var(--text-primary); border: 1px solid var(--accent-border); }
+  .phone-dot {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; color: var(--on-accent);
+  }
+  .phone-step.is-ok .phone-dot { background: var(--accent); border-color: var(--accent); }
+  .phone-done {
+    height: 68px; border-radius: 999px; background: var(--accent); color: var(--on-accent);
+    font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 36px var(--accent-soft);
+  }
+
+  /* 07 Frosted Glass Checklist */
+  .glass-checklist {
+    position: absolute; left: 54px; top: 375px; width: 470px; border-radius: 26px;
+    background: var(--surface-dark); backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(255,255,255,0.16);
+    box-shadow: 0 28px 65px rgba(0,0,0,0.65); padding: 26px 28px;
+  }
+  .cl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .cl-eyebrow { font-size: 18px; font-weight: 700; color: rgba(255,255,255,0.66); letter-spacing: 0.08em; }
+  .cl-badge { background: rgba(255,255,255,0.14); color: var(--text-primary); font-size: 18px; font-weight: 700; padding: 6px 14px; border-radius: 999px; }
+  .cl-list { display: flex; flex-direction: column; gap: 18px; }
+  .cl-row { display: flex; align-items: center; gap: 16px; color: rgba(255,255,255,0.55); font-size: 28px; font-weight: 700; }
+  .cl-row.is-checked { color: var(--text-primary); }
+  .cl-circle {
+    width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.34);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--on-accent);
+  }
+  .cl-row.is-checked .cl-circle { background: var(--accent); border-color: var(--accent); }
+
+  /* 08 Headline Wall */
+  .hw-wrap { position: absolute; inset: 0; }
+  .hw-card {
+    position: absolute; background: #F6F6F2; color: #161614; border-radius: 14px; padding: 20px 22px;
+    box-shadow: 0 22px 46px rgba(0,0,0,0.52); border: 1px solid rgba(0,0,0,0.08);
+  }
+  .hw-tag { font-size: 14px; font-weight: 800; letter-spacing: 0.12em; color: #6B6C66; margin-bottom: 8px; }
+  .hw-title { font-family: var(--font-serif); font-size: 32px; font-weight: 700; line-height: 1.15; }
+  .hw-search {
+    position: absolute; left: 530px; top: 615px; padding: 16px 26px; border-radius: 999px;
+    background: #FFFFFF; color: #141413; font-size: 26px; font-weight: 600;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.52); display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  }
+  .hw-mag { font-size: 28px; color: #666; }
+
+  /* 11 Pull Back HUD */
+  .pb-hud { position: absolute; inset: 0; }
+  .pb-popover {
+    position: absolute; left: 58px; top: 535px; width: 390px; border-radius: 22px;
+    background: rgba(252,252,249,0.96); color: #1E1F1D; padding: 24px 26px;
+    box-shadow: 0 26px 55px rgba(0,0,0,0.22); border: 1px solid rgba(0,0,0,0.06);
+  }
+  .pb-pop-head { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin-bottom: 18px; }
+  .pb-blue-dot { width: 11px; height: 11px; border-radius: 50%; background: #2563EB; display: inline-block; }
+  .pb-pop-list { display: flex; flex-direction: column; gap: 15px; }
+  .pb-task { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500; color: #9DA098; }
+  .pb-task.is-done { color: #141513; font-weight: 600; }
+  .pb-task.is-curr { color: #2563EB; font-weight: 600; }
+  .pb-ico { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; }
+  .pb-task.is-done .pb-ico { background: #1DB954; color: #fff; }
+  .pb-wave-card {
+    position: absolute; left: 325px; top: 1398px; width: 605px; border-radius: 18px;
+    background: rgba(245,246,240,0.96); padding: 14px 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+  }
+  .pb-wave-head { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: #4A4C46; margin-bottom: 10px; }
+  .pb-wave-bars { display: flex; align-items: center; gap: 6px; height: 46px; }
+  .pb-bar { flex: 1; border-radius: 4px; background: #D2D5CA; }
+  .pb-bar.is-on { background: #2563EB; }
+
+  /* 12 Green Screen Floating B-Roll */
+  .gs-broll-card {
+    position: absolute; left: 50%; top: 185px; width: 470px; height: 590px; border-radius: 28px;
+    background: linear-gradient(160deg, #1E2722, #0C100E);
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: 0 28px 75px rgba(0,0,0,0.78), 0 0 60px var(--accent-soft);
+    padding: 32px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  }
+  .gs-broll-glow { position: absolute; width: 260px; height: 260px; border-radius: 50%; background: var(--accent-soft); filter: blur(46px); top: -40px; left: -30px; }
+  .gs-broll-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.76) contrast(1.08); }
+  .gs-broll-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,10,9,0.92) 0%, rgba(8,10,9,0.35) 55%, rgba(8,10,9,0.5) 100%); }
+  .gs-broll-badge { position: relative; align-self: flex-start; padding: 8px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); font-size: 18px; font-weight: 800; letter-spacing: 0.08em; }
+  .gs-broll-title { position: relative; color: #fff; font-family: var(--font-display); font-size: 44px; font-weight: 900; line-height: 1.12; letter-spacing: -0.03em; }
+  .gs-broll-bars { position: relative; display: flex; flex-direction: column; gap: 14px; }
+  .gs-broll-bars span { display: block; height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--accent), rgba(255,255,255,0.25)); }
+
+  /* 13 Paper Cut Ransom Tiles */
+  .pc-ransom { position: absolute; inset: 0; }
+  .pc-word { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; }
+  .pc-tile {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 124px; height: 138px; padding: 0 18px;
+    font-size: 94px; font-weight: 800; box-shadow: 8px 12px 24px rgba(0,0,0,0.34);
+  }
+
+  /* 16 Cover Story */
+  .cs-masthead-mask { position: absolute; left: 0; right: 0; top: 200px; height: 230px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+  .cs-masthead { font-family: var(--font-serif); font-size: 205px; font-weight: 400; letter-spacing: 0.04em; color: #F7F7F5; line-height: 1; white-space: nowrap; }
+  .cs-front { position: absolute; inset: 0; }
+  .cs-hairline { position: absolute; inset: 40px; border: 1.5px solid rgba(247,247,245,0.68); }
+  .cs-meta-left, .cs-meta-right {
+    position: absolute; top: 470px; font-size: 20px; font-weight: 600; color: rgba(247,247,245,0.86);
+    letter-spacing: 0.16em; text-transform: uppercase; max-width: 240px; line-height: 1.35;
+  }
+  .cs-meta-left { left: 74px; }
+  .cs-meta-right { right: 74px; text-align: right; }
+  .cs-lower { position: absolute; left: 74px; right: 74px; bottom: 325px; }
+  .cs-kicker { font-size: 20px; font-weight: 700; letter-spacing: 0.2em; color: rgba(247,247,245,0.78); margin-bottom: 12px; }
+  .cs-quote { font-family: var(--font-serif); font-style: italic; font-size: 62px; color: #F7F7F5; line-height: 1.08; text-shadow: 0 4px 20px rgba(0,0,0,0.75); }
+
+  /* 19 Social CTA Cards (Instagram / TikTok / Facebook + Custom End Card) */
+  .sc-card {
+    position: absolute; left: 160px; right: 160px; bottom: 235px; height: 910px;
+    border-radius: 30px; background: #0E1010; color: #FFFFFF; overflow: hidden;
+    border: 1.5px solid rgba(255,255,255,0.16);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.82);
+    padding: 26px 28px; display: flex; flex-direction: column;
+  }
+  .sc-card.is-tiktok { background: #121212; }
+  .sc-card.is-facebook { background: #18191A; padding: 0; }
+  .sc-endcard-wrap {
+    position: absolute; left: 140px; right: 140px; bottom: 235px; height: 910px;
+    border-radius: 30px; overflow: hidden; border: 2px solid var(--accent-border);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.85); background: #0E1010;
+  }
+  .sc-endcard-img { width: 100%; height: 100%; object-fit: cover; }
+
+  .sc-topbar { display: flex; justify-content: space-between; align-items: center; font-size: 24px; font-weight: 700; margin-bottom: 20px; }
+  .sc-ver { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #3897F0; color: #fff; font-size: 13px; align-items: center; justify-content: center; vertical-align: middle; margin-left: 4px; }
+  .sc-plat-pill { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.86); text-transform: uppercase; }
+
+  .sc-avatar-box {
+    width: 112px; height: 112px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--primary));
+    border: 3px solid rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 900; color: var(--on-accent);
+  }
+  .sc-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sc-profile-row { display: flex; align-items: center; gap: 24px; margin-bottom: 16px; }
+  .sc-stats { flex: 1; display: flex; justify-content: space-around; text-align: center; }
+  .sc-stats b { display: block; font-size: 28px; font-weight: 800; }
+  .sc-stats span { font-size: 18px; color: rgba(255,255,255,0.7); }
+  .sc-bio { font-size: 20px; line-height: 1.42; color: rgba(255,255,255,0.88); margin-bottom: 18px; }
+  .sc-name { font-weight: 800; font-size: 24px; color: #fff; margin-bottom: 4px; }
+  .sc-sig { color: var(--accent); font-weight: 700; font-size: 21px; }
+  .sc-actions { display: flex; gap: 14px; margin-bottom: 20px; }
+  .sc-follow-btn {
+    position: relative; flex: 1; height: 56px; border-radius: 12px; background: #0095F6; color: #fff;
+    font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .sc-card.is-tiktok .sc-follow-btn { background: #FE2C55; border-radius: 10px; }
+  .sc-card.is-facebook .sc-follow-btn { background: #1877F2; border-radius: 10px; }
+  .sc-follow-btn.is-following { background: #262928 !important; border: 1px solid rgba(255,255,255,0.2); }
+  .sc-ripple { position: absolute; width: 70px; height: 70px; border-radius: 50%; border: 4px solid var(--accent); pointer-events: none; }
+  .sc-msg-btn { flex: 1; height: 56px; border-radius: 12px; background: #262928; color: #fff; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  /* TikTok centered layout */
+  .tt-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; margin-bottom: 18px; }
+  .tt-handle { font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.9); }
+
+  /* Facebook cover + overlap avatar */
+  .fb-cover { height: 195px; width: 100%; background: linear-gradient(135deg, var(--primary), #0D1117); position: relative; overflow: hidden; }
+  .fb-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .fb-body { padding: 0 28px 24px; flex: 1; display: flex; flex-direction: column; }
+  .fb-head-row { display: flex; align-items: flex-end; gap: 18px; margin-top: -54px; margin-bottom: 14px; position: relative; z-index: 2; }
+  .fb-tabs { display: flex; gap: 22px; font-size: 19px; font-weight: 700; color: rgba(255,255,255,0.58); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 14px; }
+  .fb-tabs span:first-child { color: #1877F2; border-bottom: 3px solid #1877F2; padding-bottom: 8px; }
+
+  .sc-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc-grid-item { position: relative; overflow: hidden; border-radius: 10px; background: #1D211F; display: flex; align-items: flex-end; padding: 14px; font-size: 17px; font-weight: 800; color: var(--accent); border: 1px solid rgba(255,255,255,0.08); }
+  .sc-grid-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+  .sc-grid-item span { position: relative; z-index: 1; text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+  .sc-grid-item.g1 { background: linear-gradient(160deg, #27322C, #121614); }
+  .sc-grid-item.g2 { background: linear-gradient(160deg, #342E1B, #141411); }
+  .sc-grid-item.g3 { background: linear-gradient(160deg, #1E2B38, #101418); }
+
+  .sc-drawer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 535px; z-index: 5;
+    background: #1B1D1D; border-top-left-radius: 26px; border-top-right-radius: 26px;
+    border-top: 1px solid rgba(255,255,255,0.16); padding: 16px 26px 24px;
+    display: flex; flex-direction: column;
+  }
+  .sc-drawer-handle { width: 58px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.28); margin: 0 auto 14px; }
+  .sc-drawer-title { text-align: center; font-size: 22px; font-weight: 700; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sc-comment-body { flex: 1; padding: 24px 0; }
+  .sc-comment-empty { color: rgba(255,255,255,0.42); font-size: 20px; text-align: center; margin-top: 56px; line-height: 1.4; }
+  .sc-comment-row { display: flex; align-items: center; gap: 16px; }
+  .sc-c-ava { width: 52px; height: 52px; border-radius: 50%; background: #4B534E; flex-shrink: 0; }
+  .sc-c-ava.sm { width: 42px; height: 42px; }
+  .sc-c-txt { flex: 1; font-size: 22px; line-height: 1.35; }
+  .sc-now { color: rgba(255,255,255,0.5); font-weight: 500; margin-left: 8px; }
+  .sc-heart { color: #F43F5E; font-size: 26px; }
+  .sc-emoji-row { font-size: 28px; display: flex; justify-content: space-between; padding: 12px 4px; }
+  .sc-input-row { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .sc-input-box { flex: 1; height: 52px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); padding: 0 20px; display: flex; align-items: center; font-size: 20px; overflow: hidden; white-space: nowrap; }
+  .sc-ph { color: rgba(255,255,255,0.42); }
+  .sc-post-pill { padding: 10px 22px; border-radius: 999px; background: #262928; color: rgba(255,255,255,0.5); font-size: 20px; font-weight: 700; flex-shrink: 0; }
+  .sc-post-pill.is-ready { background: #0095F6; color: #fff; }
+  .sc-card.is-tiktok .sc-post-pill.is-ready { background: #FE2C55; }
+  .sc-card.is-facebook .sc-post-pill.is-ready { background: #1877F2; }
+
+  /* Layer 4 Global Typography */
+  .hook-header { position: absolute; left: 0; right: 0; top: 265px; text-align: center; padding: 0 70px; }
+  .hh-l1 { font-family: var(--font-display); font-size: 68px; font-weight: 900; letter-spacing: -0.04em; color: var(--accent); line-height: 1.05; text-shadow: 0 4px 22px rgba(0,0,0,0.78); }
+  .hh-l2 { font-family: var(--font-body); font-size: 40px; font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.08; margin-top: 4px; text-shadow: 0 3px 16px rgba(0,0,0,0.85); }
+
+  .effect-label { position: absolute; text-align: center; }
+  .el-center { left: 50%; top: 1295px; transform: translateX(-50%); width: 920px; }
+  .el-pullback { left: 325px; width: 605px; top: 1245px; }
+  .el-paper-left { left: 108px; top: 1390px; text-align: left; }
+  .el-cover-left { left: 74px; top: 750px; text-align: left; }
+  .el-counter { font-size: 26px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; text-shadow: 0 2px 10px rgba(0,0,0,0.88); }
+  .el-name { font-family: var(--font-display); font-size: 84px; font-weight: 900; color: var(--accent); letter-spacing: -0.045em; line-height: 0.96; text-shadow: 0 6px 28px rgba(0,0,0,0.88); }
+  .el-pullback .el-name { font-size: 56px; }
+  .el-cover-left .el-name { font-size: 74px; max-width: 300px; }
+
+  /* 18 Kinetic Captions */
+  .bottom-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 900px; background: linear-gradient(to top, rgba(6,8,7,0.84) 0%, rgba(6,8,7,0.46) 45%, rgba(6,8,7,0) 100%); pointer-events: none; }
+  .kinetic-cap { position: absolute; left: 50%; width: 900px; text-align: center; }
+  .kinetic-cap.pos-organic { bottom: 530px; }
+  .kinetic-cap.pos-ads { bottom: 690px; }
+  .kinetic-cap.pos-top { top: 280px; }
+  .cap-base { font-size: 44px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; line-height: 1.12; text-shadow: 0 4px 18px rgba(0,0,0,0.9); }
+  .cap-hero { font-family: var(--font-display); font-size: 64px; font-weight: 900; color: var(--accent); letter-spacing: -0.035em; line-height: 1.05; margin-top: 4px; text-shadow: 0 6px 26px rgba(0,0,0,0.92); }
+  .cap-flow { line-height: 1.2; text-shadow: 0 4px 20px rgba(0,0,0,0.92); }
+  .cap-inline-base { font-size: 46px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+  .cap-inline-hero { font-family: var(--font-display); font-size: 56px; font-weight: 900; color: var(--accent); letter-spacing: -0.03em; }
+
+  .whip-flash { position: absolute; inset: 0; background: #FFFFFF; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage-root">
+  <canvas id="c-l0" class="layer-canvas" width="1080" height="1920"></canvas>
+  <canvas id="c-l1" class="layer-canvas" width="1080" height="1920"></canvas>
+  <div id="dom-l1" class="layer-dom"></div>
+  <canvas id="c-l2" class="layer-canvas" width="1080" height="1920"></canvas>
+  <div id="dom-l3" class="layer-dom"></div>
+  <div id="dom-l4" class="layer-dom"></div>
+</div>
+<script src="../scripts/effects_engine.js"></script>
+<script>
+  const ctxObj = {
+    stageRoot: document.getElementById("stage-root"),
+    cL0: document.getElementById("c-l0"),
+    cL1: document.getElementById("c-l1"),
+    cL2: document.getElementById("c-l2"),
+    domL1: document.getElementById("dom-l1"),
+    domL3: document.getElementById("dom-l3"),
+    domL4: document.getElementById("dom-l4")
+  };
+
+  function loadImg(src) {
+    return new Promise((resolve, reject) => {
+      if (!src) return resolve(null);
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  window.renderStage = async function (payload) {
+    const [bgImage, alphaImage, subjectRgba] = await Promise.all([
+      loadImg(payload.bgUrl),
+      loadImg(payload.alphaUrl),
+      loadImg(payload.subjectRgbaUrl)
+    ]);
+    window.ReelsEffectsEngine.renderFrame(ctxObj, {
+      ...payload,
+      bgImage,
+      alphaImage,
+      subjectRgbaCanvasOrImg: subjectRgba
+    });
+    return true;
+  };
+</script>
+</body>
+</html>
