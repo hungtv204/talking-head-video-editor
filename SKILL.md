@@ -1,16 +1,16 @@
 ---
 name: talking-head-video-editor
 description: >-
-  Priority #1 Talking-Head 9:16 Video Editor with 17+2 rotoscoped visual
-  effects (RVM ONNX 5-Layer Stack, Moody LUT, 3-platform TikTok/Facebook/Instagram
-  CTA, Gaussian blur-in Vietnamese captions, and Interactive Preview Studio v2),
-  natively wired to `chien-luoc-noi-dung-bds` Excel Handoffs (.xlsx) and
-  `_Brand kit` real brand Design Systems (studio_hybrid / brand_strict, WCAG
-  contrast guard, Zero-Fabrication). Includes Priority #2 Real-Estate & Remotion
-  extensions (3D Satellite Maps, GeoJSON boundaries, TSX presets, BĐS brief flow).
+  Priority #1 Talking-Head 9:16 Video Editor (v1.1) with 17+2 rotoscoped visual
+  effects (RVM ONNX 5-Layer Stack, SIMD LUT grading + parallel Playwright render,
+  13 offline Vietnamese fonts + 8 fontPairs, 3-platform TikTok/Facebook/Instagram CTA,
+  and Interactive Catalog + Project Timeline Preview Studio), natively wired to
+  `chien-luoc-noi-dung-bds` Excel Handoffs (.xlsx) and `_Brand kit` real brand
+  Design Systems (studio_hybrid / brand_strict, WCAG contrast guard,
+  Zero-Fabrication). Includes Priority #2 Real-Estate & Remotion extensions.
 ---
 
-# Talking-Head Video Editor (`v1.0`)
+# Talking-Head Video Editor (`v1.1`)
 
 Unified production skill for vertical Talking-Head Reels, TikTok, Shorts, and Real-Estate videos (`1080×1920`, `30fps`, H.264/AAC) at **zero paid API cost**.
 
@@ -19,8 +19,11 @@ Unified production skill for vertical Talking-Head Reels, TikTok, Shorts, and Re
 1. **Priority #1 — Core Engine (`talking-head-reels-studio` Origin, Default for All Talking-Head Clips)**
    - **17+2 Rotoscoped Effects** (`01_orbit` → `17_glass_type` + `18_kinetic_captions` + `19_social_cta` across `TikTok` / `Facebook` / `Instagram`) composited on the **5-Layer Rotoscope Stack** (`L0` Graded Plate / World → `L1` Behind-Subject FX → `L2` RVM ONNX Temporal Matte & OpenCV Contours → `L3` Foreground Props / 3-Platform CTA → `L4` Global Typography & Safe Zones).
    - **Direct Excel & Workspace Handoff (`scripts/load_handoff.py`)**: Reads `chien-luoc-noi-dung-bds` `.xlsx` workbooks (`Chiến lược kênh`, `Nhận diện video`, `Kho tư liệu`, `Kế hoạch 4 tuần` cols `B–Q`) and `_Brand kit/` (`Signature/SIGNATURE_*.md`, `Avatar/`, `Logo/`, `Nhac/`, `Mau-va-chu/`, `Mau-dung/`).
-   - **Playwright Chromium + FFmpeg Renderer (`scripts/render_reel.py`)**: Auto-outputs MP4, `5×4` contact sheet, `DANH_SACH_TEP_DA_DUNG.md`, and machine-readable `<stem>_qa_report.json`.
-   - **Interactive Preview Studio v2 ([examples/preview_studio.html](examples/preview_studio.html))**: Standalone HTML preview with live `L0–L4` toggles, `VN/EN` switch, real Brand Design System presets, and `TikTok / Facebook / Instagram` CTA switcher.
+   - **High-Speed Parallel Playwright Chromium + FFmpeg Renderer (`scripts/render_reel.py`)**: SIMD uint8 LUT grading (`~25×` faster color grade), WebP alpha L2 matte transfer, and `--workers N` parallel Playwright chunk rendering (`auto` defaults up to `4` workers on multi-core CPUs) -> lossless concat -> audio/SFX mix + `alimiter`, `5×4` contact sheet, `DANH_SACH_TEP_DA_DUNG.md`, and `<stem>_qa_report.json` (`renderStats`).
+   - **13 Offline Vietnamese Fonts + 8 Curated `fontPair` Presets**: Bundled in `assets/fonts/` (`90` `.woff2` files, `2.22 MB`) and selectable via `--font-pair` or interactive Preview Studio (`editorial-luxury`, `b2b-executive`, `tech-blueprint`, `whiteboard-marker`, `chalk-sketch`, `bold-viral-hook`, `poetic-essay`, `modern-storyteller`).
+   - **Dual Interactive Preview Studio (`v3`)**:
+     - Catalog Audition: [examples/preview_studio.html](examples/preview_studio.html) (`19` effects, `L0–L4` toggles, 8 `fontPair`s, Brand Presets, 3-platform CTA).
+     - Project Timeline Scrubber (`--preview-only` / `--preview-serve`): generates `preview_studio_<stem>.html` in `~1–2s` to scrub the real project timeline, toggle `fontPair` / `studio_hybrid` / `brand_strict` / colors / CTA platform live, and export updated `timeline.json` before committing to full MP4 render.
 
 2. **Priority #2 — Supplementary Extensions (Real-Estate & Remotion from `video-director-bds`)**
    - Activate only when the video requires **3D Satellite Maps / GeoJSON project boundaries**, multi-scene **property tours**, **Remotion `.tsx` timelines**, or detailed BĐS brief intake:
@@ -57,12 +60,20 @@ python scripts/extract_matte.py --input "<source.mp4>" --out-dir "<build_dir>/ma
 ```
 - Produces `matte_alpha.mp4`, `contours.json` (for `13_paper_cut` sticker edge & `14_doodle_boil` 7.5fps contour), and `metadata.json`.
 
-### Step 3: Audition in Interactive Preview Studio
-- Open [examples/preview_studio.html](examples/preview_studio.html) directly in Chrome/Edge to audition all 19 modules, toggle `L0–L4`, switch `studio_hybrid` vs `brand_strict`, and preview `TikTok / Facebook / Instagram` CTA cards.
+### Step 3: Audition in Interactive Preview Studio (Project & Catalog)
+- **Project Timeline Preview (`~2s`, recommended before full MP4 render)**:
+```bash
+# Offline standalone HTML (scrub effects, switch 8 fontPairs, tune colors, export timeline.json)
+python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<workbook.xlsx>" --video-id BDS-01 --out "<final_v1.mp4>" --preview-only
+
+# Optional: Live HTTP server with source audio sync
+python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<workbook.xlsx>" --video-id BDS-01 --out "<final_v1.mp4>" --preview-serve
+```
+- Or open [examples/preview_studio.html](examples/preview_studio.html) directly in Chrome/Edge to audition all 19 catalog effects, `8 fontPair`s, `L0–L4` layers, and `TikTok / Facebook / Instagram` CTA cards.
 
 ### Step 4: Render & Mandatory QA Gate (`scripts/render_reel.py`)
 ```bash
-python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<workbook.xlsx>" --video-id BDS-01 --theme-mode studio_hybrid --out "<final_v1.mp4>" --manifest-out "<build_dir>/DANH_SACH_TEP_DA_DUNG.md"
+python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<workbook.xlsx>" --video-id BDS-01 --theme-mode studio_hybrid --workers 4 --out "<final_v1.mp4>" --manifest-out "<build_dir>/DANH_SACH_TEP_DA_DUNG.md"
 ```
 - **Mandatory Validation Gate** before client delivery:
   1. Inspect `<out_stem>_qa_report.json`: confirm `h264`, `1080×1920`, `30/1`, `passAudioPeak: true` (`maxVolumeDb <= -2.0 dB`).

@@ -38,6 +38,73 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+  const FONT_PAIRS = {
+    "editorial-luxury": {
+      label: "Editorial Luxury (Playfair + Be Vietnam Pro)",
+      display: "Playfair Display",
+      body: "Be Vietnam Pro",
+      serif: "Playfair Display",
+      impact: "Playfair Display",
+      mood: "Sang trọng, di sản, thẩm mỹ"
+    },
+    "b2b-executive": {
+      label: "B2B Executive (Space Grotesk + Be Vietnam Pro)",
+      display: "Space Grotesk",
+      body: "Be Vietnam Pro",
+      serif: "Playfair Display",
+      impact: "Space Grotesk",
+      mood: "Hiện đại, sắc sảo, B2B/Mar2B"
+    },
+    "tech-blueprint": {
+      label: "Tech Blueprint (JetBrains Mono + Space Grotesk)",
+      display: "JetBrains Mono",
+      body: "Space Grotesk",
+      serif: "Playfair Display",
+      impact: "JetBrains Mono",
+      mood: "Kỹ thuật, dữ liệu, AI pipeline"
+    },
+    "whiteboard-marker": {
+      label: "Whiteboard Marker (Patrick Hand + Be Vietnam Pro)",
+      display: "Patrick Hand",
+      body: "Be Vietnam Pro",
+      serif: "Patrick Hand",
+      impact: "Patrick Hand",
+      mood: "Gần gũi, giải thích bảng trắng"
+    },
+    "chalk-sketch": {
+      label: "Chalk Sketch (Pangolin + Oswald)",
+      display: "Pangolin",
+      body: "Oswald",
+      serif: "Pangolin",
+      impact: "Pangolin",
+      mood: "Phóng khoáng, workshop, phác thảo"
+    },
+    "bold-viral-hook": {
+      label: "Bold Viral Hook (Anton + Be Vietnam Pro)",
+      display: "Anton",
+      body: "Be Vietnam Pro",
+      serif: "Playfair Display",
+      impact: "Anton",
+      mood: "Hook 0–3s tương phản mạnh"
+    },
+    "poetic-essay": {
+      label: "Poetic Essay (Cormorant Garamond + Lora)",
+      display: "Cormorant Garamond",
+      body: "Lora",
+      serif: "Cormorant Garamond",
+      impact: "Cormorant Garamond",
+      mood: "Trầm lắng, chiều sâu, văn hóa"
+    },
+    "modern-storyteller": {
+      label: "Modern Storyteller (Merriweather + Montserrat)",
+      display: "Merriweather",
+      body: "Montserrat",
+      serif: "Merriweather",
+      impact: "Merriweather",
+      mood: "Báo chí, case study chuyên sâu"
+    }
+  };
+
   const DEFAULT_DS = {
     themeMode: "studio_hybrid",
     primary: "#101211",
@@ -45,7 +112,9 @@
     accentGlow: "#C8CE71",
     onAccent: "#111210",
     fontDisplay: "Be Vietnam Pro",
-    fontBody: "Be Vietnam Pro"
+    fontBody: "Be Vietnam Pro",
+    fontSerif: "Playfair Display",
+    fontImpact: "Anton"
   };
 
   function hexToRgba(hex, alpha) {
@@ -58,7 +127,19 @@
   }
 
   function resolveDesignSystem(state) {
-    return Object.assign({}, DEFAULT_DS, state && state.designSystem ? state.designSystem : {});
+    const rawDs = Object.assign({}, DEFAULT_DS, state && state.designSystem ? state.designSystem : {});
+    const pairKey = (state && state.fontPair) || rawDs.fontPair;
+    if (pairKey && FONT_PAIRS[pairKey]) {
+      const pair = FONT_PAIRS[pairKey];
+      return Object.assign({}, rawDs, {
+        fontPair: pairKey,
+        fontDisplay: pair.display,
+        fontBody: pair.body,
+        fontSerif: pair.serif,
+        fontImpact: pair.impact
+      });
+    }
+    return rawDs;
   }
 
   function applyDesignTokens(stageRoot, ds) {
@@ -76,6 +157,8 @@
     );
     stageRoot.style.setProperty("--font-display", `"${ds.fontDisplay || "Be Vietnam Pro"}", "Be Vietnam Pro", sans-serif`);
     stageRoot.style.setProperty("--font-body", `"${ds.fontBody || "Be Vietnam Pro"}", "Be Vietnam Pro", sans-serif`);
+    stageRoot.style.setProperty("--font-serif", `"${ds.fontSerif || "Playfair Display"}", "Playfair Display", serif`);
+    stageRoot.style.setProperty("--font-impact", `"${ds.fontImpact || "Anton"}", "Be Vietnam Pro", sans-serif`);
   }
 
   // ── Catalog Metadata (Bilingual VN / EN) ───────────────────────────────────
@@ -601,7 +684,7 @@
     drawSparkle(786, 512, 16, hexToRgba(acc, 0.85), 0.22);
   }
 
-  function drawGlassTypeCanvas(ctx, bgImage, word, progress) {
+  function drawGlassTypeCanvas(ctx, bgImage, word, progress, fontImpact) {
     if (!bgImage) return;
     const t = easeOutCubic(progress);
     const yOffset = lerp(120, 0, t);
@@ -614,7 +697,7 @@
     gctx.clearRect(0, 0, W, H);
 
     gctx.save();
-    gctx.font = `700 ${fontSize}px "Anton", "Be Vietnam Pro", sans-serif`;
+    gctx.font = `700 ${fontSize}px "${fontImpact || "Anton"}", "Be Vietnam Pro", sans-serif`;
     gctx.textAlign = "center";
     gctx.textBaseline = "middle";
     const cx = W / 2;
@@ -1170,7 +1253,7 @@
       </div>`;
   }
 
-  function renderCaptionsHTML(captionState, hasSocialCTA, safeMode) {
+  function renderCaptionsHTML(captionState, hasSocialCTA, safeMode, liftBottom = false) {
     if (!captionState || !captionState.text) return "";
     const p = clamp01(captionState.progress ?? 0.5);
     const dur = Math.max(0.4, captionState.duration || 1.5);
@@ -1224,8 +1307,12 @@
       bodyHTML = `<div class="cap-flow">${inlineHTML}</div>`;
     }
 
+    const liftStyle =
+      liftBottom && posClass !== "pos-top"
+        ? `bottom:${safeMode === "ads" ? 740 : 660}px; `
+        : "";
     return `
-      <div class="kinetic-cap ${posClass}" style="opacity:${op.toFixed(3)}; filter:blur(${blur.toFixed(2)}px); transform:translateX(-50%) scale(${sc.toFixed(3)})">
+      <div class="kinetic-cap ${posClass}" style="${liftStyle}opacity:${op.toFixed(3)}; filter:blur(${blur.toFixed(2)}px); transform:translateX(-50%) scale(${sc.toFixed(3)})">
         ${bodyHTML}
       </div>`;
   }
@@ -1484,7 +1571,7 @@
       } else if (effectId === "16_cover_story") {
         domL1.innerHTML = renderCoverStoryBackHTML(props, p);
       } else if (effectId === "17_glass_type") {
-        drawGlassTypeCanvas(ctx1, state.bgImage, props.word || "CLAUDE", p);
+        drawGlassTypeCanvas(ctx1, state.bgImage, props.word || "CLAUDE", p, ds.fontImpact);
       }
     }
 
@@ -1570,12 +1657,14 @@
       }
 
       // Effect Counter + Lower Title (shown for 01..17)
+      let hasBottomOverlay = effectId === "16_cover_story";
       if (state.showEffectLabel !== false && meta.counter !== "CAP" && meta.counter !== "CTA") {
         const label = state.effectLabel || meta.name;
         const leftMode = effectId === "16_cover_story" || effectId === "13_paper_cut";
         const isCounterOnly = effectId === "13_paper_cut";
         const isPullBack = effectId === "11_pull_back_reveal";
         const cls = leftMode ? (effectId === "16_cover_story" ? "el-cover-left" : "el-paper-left") : isPullBack ? "el-pullback" : "el-center";
+        if (cls === "el-center" || cls === "el-pullback") hasBottomOverlay = true;
         parts.push(`<div class="effect-label ${cls}">
           <div class="el-counter">${esc(state.counter || meta.counter)}</div>
           ${isCounterOnly ? "" : `<div class="el-name">${esc(label)}</div>`}
@@ -1588,11 +1677,12 @@
           renderCaptionsHTML(
             { text: props.text, progress: p, duration: 1.8, position: "bottom" },
             false,
-            state.safeMode || "organic"
+            state.safeMode || "organic",
+            hasBottomOverlay
           )
         );
       } else if (state.caption) {
-        parts.push(renderCaptionsHTML(state.caption, effectId === "19_social_cta", state.safeMode || "organic"));
+        parts.push(renderCaptionsHTML(state.caption, effectId === "19_social_cta", state.safeMode || "organic", hasBottomOverlay));
       }
 
       if (stageFlash > 0) {
@@ -1603,10 +1693,13 @@
     }
   }
 
-  global.ReelsEffectsEngine = {
+  const ReelsEffectsObj = {
     W,
     H,
     CATALOG,
+    FONT_PAIRS,
     renderFrame
   };
+  global.ReelsEffectsEngine = ReelsEffectsObj;
+  global.ReelsEffects = ReelsEffectsObj;
 })(typeof window !== "undefined" ? window : globalThis);

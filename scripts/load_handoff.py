@@ -91,15 +91,82 @@ def normalize_platform(channel_text: str | None) -> str:
     return "tiktok"
 
 
+AVAILABLE_FONTS = (
+    "Anton",
+    "Be Vietnam Pro",
+    "Cormorant Garamond",
+    "Dancing Script",
+    "JetBrains Mono",
+    "Lora",
+    "Merriweather",
+    "Montserrat",
+    "Oswald",
+    "Pangolin",
+    "Patrick Hand",
+    "Playfair Display",
+    "Space Grotesk",
+)
+
+FONT_PAIRS: dict[str, dict[str, str]] = {
+    "editorial-luxury": {
+        "display": "Playfair Display",
+        "body": "Be Vietnam Pro",
+        "serif": "Playfair Display",
+        "impact": "Playfair Display",
+    },
+    "b2b-executive": {
+        "display": "Space Grotesk",
+        "body": "Be Vietnam Pro",
+        "serif": "Playfair Display",
+        "impact": "Space Grotesk",
+    },
+    "tech-blueprint": {
+        "display": "JetBrains Mono",
+        "body": "Space Grotesk",
+        "serif": "Playfair Display",
+        "impact": "JetBrains Mono",
+    },
+    "whiteboard-marker": {
+        "display": "Patrick Hand",
+        "body": "Be Vietnam Pro",
+        "serif": "Patrick Hand",
+        "impact": "Patrick Hand",
+    },
+    "chalk-sketch": {
+        "display": "Pangolin",
+        "body": "Oswald",
+        "serif": "Pangolin",
+        "impact": "Pangolin",
+    },
+    "bold-viral-hook": {
+        "display": "Anton",
+        "body": "Be Vietnam Pro",
+        "serif": "Playfair Display",
+        "impact": "Anton",
+    },
+    "poetic-essay": {
+        "display": "Cormorant Garamond",
+        "body": "Lora",
+        "serif": "Cormorant Garamond",
+        "impact": "Cormorant Garamond",
+    },
+    "modern-storyteller": {
+        "display": "Merriweather",
+        "body": "Montserrat",
+        "serif": "Merriweather",
+        "impact": "Merriweather",
+    },
+}
+
+
 def map_font_family(font_raw: str | None) -> tuple[str, str]:
     """Map font string from Excel/Brand to local bundled Vietnamese-ready WOFF2 families."""
-    available = ("Be Vietnam Pro", "Playfair Display", "Cormorant Garamond", "Anton", "Oswald")
     if not font_raw:
         return "Be Vietnam Pro", "Be Vietnam Pro"
     parts = [p.strip() for p in re.split(r"[/,|]", font_raw) if p.strip()]
     matched: list[str] = []
     for p in parts:
-        found = next((f for f in available if f.lower() in p.lower()), None)
+        found = next((f for f in AVAILABLE_FONTS if f.lower() in p.lower()), None)
         if found:
             matched.append(found)
     if not matched:
@@ -396,6 +463,7 @@ def load_context(
     workspace_path: Path | None = None,
     video_id: str | None = None,
     theme_mode: str = "studio_hybrid",
+    font_pair: str | None = None,
 ) -> dict:
     warnings: list[str] = []
     missing_files: list[str] = []
@@ -431,6 +499,15 @@ def load_context(
     primary_color = ident.get("primaryColor") or "#101211"
     accent_color = sig_doc.get("accentColor") or ident.get("accentColor") or "#F8E479"
     font_display, font_body = map_font_family(ident.get("fontSpec"))
+    font_serif = "Playfair Display"
+    font_impact = "Anton"
+    active_font_pair = font_pair if font_pair in FONT_PAIRS else None
+    if active_font_pair:
+        fp = FONT_PAIRS[active_font_pair]
+        font_display = fp["display"]
+        font_body = fp["body"]
+        font_serif = fp["serif"]
+        font_impact = fp["impact"]
 
     # WCAG 2.1 contrast check for buttons/pills on accent
     on_accent = "#111210" if contrast_ratio("#111210", accent_color) >= contrast_ratio("#FFFFFF", accent_color) else "#FFFFFF"
@@ -470,9 +547,13 @@ def load_context(
         "onAccent": on_accent,
         "fontDisplay": font_display,
         "fontBody": font_body,
+        "fontSerif": font_serif,
+        "fontImpact": font_impact,
         "pronouns": ident.get("pronouns"),
         "audioStinger": sig_doc.get("audioStinger") or ident.get("audioStinger"),
     }
+    if active_font_pair:
+        design_system["fontPair"] = active_font_pair
 
     social_cta = {
         "platform": platform,
@@ -508,6 +589,7 @@ def main() -> None:
     parser.add_argument("--workspace", help="Root workspace directory containing _Brand kit/ and project folders")
     parser.add_argument("--video-id", help="Mã video in Kế hoạch 4 tuần (e.g., BDS-01)")
     parser.add_argument("--theme-mode", choices=["studio_hybrid", "brand_strict"], default="studio_hybrid")
+    parser.add_argument("--font-pair", choices=sorted(FONT_PAIRS.keys()), default=None, help="Optional 2-font Vietnamese pairing preset")
     parser.add_argument("--out", help="Optional path to save resolved context JSON")
     args = parser.parse_args()
 
@@ -516,6 +598,7 @@ def main() -> None:
         workspace_path=Path(args.workspace).resolve() if args.workspace else None,
         video_id=args.video_id,
         theme_mode=args.theme_mode,
+        font_pair=args.font_pair,
     )
     txt = json.dumps(ctx, ensure_ascii=False, indent=2)
     if args.out:

@@ -1,6 +1,6 @@
-# Talking-Head Video Editor (`v1.0`)
+# Talking-Head Video Editor (`v1.1`)
 
-Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tích hợp trọn bộ **17+2 hiệu ứng Reels**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion** (bản đồ vệ tinh 3D, GeoJSON).
+Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tối ưu tốc độ render **đa luồng (`--workers`) + SIMD LUT grading + WebP matte**, tích hợp trọn bộ **17+2 hiệu ứng Reels**, **13 font Việt hóa offline + 8 bộ `fontPair`**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion**.
 
 ![Master Catalog Preview](examples/previews/master_catalog_sheet.jpg)
 
@@ -25,12 +25,10 @@ Tự động chọn giao diện theo cột `Kênh` trong Excel Handoff, sử d�
 
 ---
 
-## 3. Interactive Preview Studio v2
+## 3. Interactive Preview Studio v3 & Project Timeline Scrubber
 
-Mở trực tiếp file **[examples/preview_studio.html](examples/preview_studio.html)** bằng Chrome/Edge (không cần chạy server):
-- Xem live `30fps` đủ **19 hiệu ứng (`01_orbit` → `19_social_cta`)**.
-- **5 nút bật/tắt lớp `L0–L4`** để kiểm tra độ tách nền sau đầu/vai.
-- Chuyển đổi trực tiếp **Design System Preset** (`Studio Default`, `Excel BĐS #233B50/#DEB975`, `Mar2B #181A4A/#4858A7`), chế độ **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**.
+- **Catalog Preview Studio ([examples/preview_studio.html](examples/preview_studio.html))**: Mở trực tiếp bằng Chrome/Edge để xem live `30fps` đủ **19 hiệu ứng**, bật/tắt **5 lớp `L0–L4`**, đổi **Design System Preset**, **`8 fontPair`**, **`studio_hybrid` ↔ `brand_strict`**, và **3 mẫu CTA (`TikTok | Facebook | Instagram`)**.
+- **Project Timeline Preview Studio (`--preview-only` / `--preview-serve`)**: Sinh `preview_studio_<stem>.html` trong ~1–2 giây để bấm Play/Pause, kéo timeline dự án thật qua từng effect block, đổi nhanh **8 `fontPair`** & màu thương hiệu và tải `timeline_tuned.json` trước khi render MP4.
 
 ---
 
@@ -41,18 +39,22 @@ Mở trực tiếp file **[examples/preview_studio.html](examples/preview_studio
 - Thư viện Python: `opencv-python`, `numpy`, `onnxruntime`, `mediapipe`, `playwright`, `openpyxl`
 
 ```bash
-# 1. Đọc & kiểm tra Excel Handoff + _Brand kit Workspace
-python scripts/load_handoff.py --excel "<file.xlsx>" --video-id BDS-01
+# 1. Đọc & kiểm tra Excel Handoff + _Brand kit Workspace (hỗ trợ --font-pair)
+python scripts/load_handoff.py --excel "<file.xlsx>" --video-id BDS-01 --font-pair b2b-executive
 
 # 2. Tách nền chủ thể mượt theo thời gian (RVM ONNX, tự tải model về assets/models/)
 python scripts/extract_matte.py --input "<source.mp4>" --out-dir "<build_dir>/matte" --backend rvm --max-width 432 --downsample 0.35
 
-# 3. Render video 1080x1920 @ 30fps + QA Report + Danh sách tệp đã dùng
+# 3. Xem trước Timeline dự án thật trong 1-2 giây trước khi render MP4
+python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<file.xlsx>" --video-id BDS-01 --out "<final_v1.mp4>" --preview-only
+
+# 4. Render song song đa luồng 1080x1920 @ 30fps + QA Report + Danh sách tệp đã dùng
 python scripts/render_reel.py \
   --timeline "<build_dir>/timeline.json" \
   --handoff "<file.xlsx>" \
   --video-id BDS-01 \
   --theme-mode studio_hybrid \
+  --workers 4 \
   --out "<final_v1.mp4>"
 ```
 

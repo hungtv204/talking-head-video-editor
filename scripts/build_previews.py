@@ -1,8 +1,9 @@
-"""Build complete Preview Suite v2 for Talking-Head Video Editor:
+"""Build complete Preview Suite v3 for Talking-Head Video Editor:
 
 1. Standalone Interactive Preview Studio (examples/preview_studio.html) featuring:
    - All 19 modules (01_orbit -> 19_social_cta) at 30fps
    - 5 Layer Toggles (L0-L4), VN/EN toggle, Color Swatches & Copy JSON
+   - 13 Offline Vietnamese Fonts + 8 Curated fontPair Selector
    - Design System Preset Switcher (Studio Default | Excel BĐS #233B50/#DEB975 | Mar2B #181A4A/#4858A7)
    - Theme Mode Toggle (studio_hybrid | brand_strict)
    - 3-Platform Social CTA Switcher (TikTok | Facebook | Instagram) with real avatar & zero fabricated stats
@@ -120,10 +121,8 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Talking-Head Video Editor — Interactive Preview Studio v2</title>
+<title>Talking-Head Video Editor — Interactive Preview Studio v3</title>
 <link rel="stylesheet" href="../assets/fonts/fonts.css" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" />
 <style>
 {stage_css}
   html, body {{ width: 100%; height: 100%; margin: 0; background: #0B0D0C; color: #F1F2EE; overflow: hidden; font-family: "Be Vietnam Pro", system-ui, sans-serif; }}
@@ -179,8 +178,8 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 <div class="studio-app">
   <aside class="sidebar">
     <div class="brand-top">
-      <h1>Talking-Head Video Editor</h1>
-      <p>Priority #1: 17+2 5-Layer + Excel Design System</p>
+      <h1>Talking-Head Video Editor v1.1</h1>
+      <p>17+2 Effects · 13 Fonts · 8 fontPairs · Excel DS</p>
       <input id="fx-search" class="search-inp" placeholder="Tìm hiệu ứng (orbit, glass, paper...)" />
     </div>
     <div id="fx-list" class="fx-list"></div>
@@ -220,6 +219,9 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
         <option value="studio">Studio Default (#F8E479)</option>
         <option value="excel_bds">Excel BĐS — Góc Nhìn Mua Nhà (#233B50 / #DEB975)</option>
         <option value="mar2b">Mar2B Brand (#181A4A / #4858A7)</option>
+      </select>
+      <select id="font-pair-select" class="sel-inp">
+        <option value="">fontPair: Mặc định Preset</option>
       </select>
       <div class="seg-2">
         <button class="btn is-active" data-tmode="studio_hybrid">studio_hybrid</button>
@@ -287,6 +289,7 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     playing: true,
     lang: "vi",
     presetKey: "studio",
+    fontPair: "",
     themeMode: "studio_hybrid",
     ctaPlatform: "tiktok",
     layers: {{ L0: true, L1: true, L2: true, L3: true, L4: true }},
@@ -297,7 +300,7 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 
   function currentDesignSystem() {{
     const p = PRESETS[state.presetKey] || PRESETS.studio;
-    return {{
+    const ds = {{
       themeMode: state.themeMode,
       primary: p.primary,
       accent: p.accent,
@@ -306,6 +309,15 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
       fontDisplay: p.fontDisplay,
       fontBody: p.fontBody
     }};
+    const pairs = window.ReelsEffectsEngine.FONT_PAIRS || {{}};
+    if (state.fontPair && pairs[state.fontPair]) {{
+      ds.fontPair = state.fontPair;
+      ds.fontDisplay = pairs[state.fontPair].display;
+      ds.fontBody = pairs[state.fontPair].body;
+      ds.fontSerif = pairs[state.fontPair].serif;
+      ds.fontImpact = pairs[state.fontPair].impact;
+    }}
+    return ds;
   }}
 
   function currentPropsOverride() {{
@@ -408,6 +420,20 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     renderInspector();
     drawNow();
   }};
+  const fpSel = document.getElementById("font-pair-select");
+  const allPairs = window.ReelsEffectsEngine.FONT_PAIRS || {{}};
+  Object.keys(allPairs).forEach((k) => {{
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = `${{k}} (${{allPairs[k].display}} + ${{allPairs[k].body}})`;
+    fpSel.appendChild(opt);
+  }});
+  fpSel.addEventListener("change", (e) => {{
+    state.fontPair = e.target.value;
+    renderInspector();
+    drawNow();
+  }});
+
   document.getElementById("ds-select").addEventListener("change", (e) => {{
     state.presetKey = e.target.value;
     renderInspector();
@@ -466,6 +492,12 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
       renderInspector();
       drawNow();
     }},
+    setFontPair(fp) {{
+      state.fontPair = fp || "";
+      document.getElementById("font-pair-select").value = state.fontPair;
+      renderInspector();
+      drawNow();
+    }},
     setCtaPlatform(plat) {{
       state.ctaPlatform = plat;
       document.querySelectorAll("[data-cta]").forEach((b) => b.classList.toggle("is-active", b.dataset.cta === plat));
@@ -516,7 +548,7 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
 </html>
 """
     out_html.write_text(html_doc, encoding="utf-8")
-    print(f"[build_previews] Interactive studio v2 saved: {out_html}")
+    print(f"[build_previews] Interactive studio v3 saved: {out_html}")
     return out_html
 
 

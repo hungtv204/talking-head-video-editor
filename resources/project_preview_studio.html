@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talking-Head Video Editor — Project Timeline Studio</title>
+  <!--__FONTS_CSS_TAG__-->
+  <style>
+    :root {
+      --ui-bg: #090b0a;
+      --ui-panel: #121513;
+      --ui-card: #1a1e1b;
+      --ui-border: rgba(255, 255, 255, 0.12);
+      --ui-text: #f4f5f0;
+      --ui-muted: #98a099;
+      --ui-accent: #f8e479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--ui-bg); color: var(--ui-text);
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .studio-app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      width: 100vw;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      padding: 10px 18px;
+      background: var(--ui-panel);
+      border-bottom: 1px solid var(--ui-border);
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(248, 228, 121, 0.14); color: var(--ui-accent);
+      border: 1px solid rgba(248, 228, 121, 0.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .controls-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    label.ctrl {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--ui-muted); font-weight: 600;
+    }
+    select, button, input[type="color"] {
+      background: var(--ui-card); color: var(--ui-text);
+      border: 1px solid var(--ui-border); border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
+    }
+    input[type="color"] { width: 34px; height: 28px; padding: 2px; }
+    select:hover, button:hover { border-color: var(--ui-accent); }
+    button.primary {
+      background: var(--ui-accent); color: #111210;
+      font-weight: 800; border-color: transparent;
+    }
+    button.primary:hover { filter: brightness(1.06); }
+    button.export-btn {
+      background: rgba(110, 231, 183, 0.15); color: #6ee7b7;
+      border-color: rgba(110, 231, 183, 0.35); font-weight: 700;
+    }
+
+    .viewport-wrap {
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; overflow: hidden; position: relative;
+      background: radial-gradient(circle at 50% 42%, rgba(248, 228, 121, 0.06), transparent 60%);
+    }
+    .stage-frame {
+      position: relative;
+      border-radius: 22px; overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+      background: #080a09;
+    }
+    #stage-wrap { transform-origin: top left; width: 1080px; height: 1920px; }
+
+    /* Stage internal styles injected cleanly */
+    /*__STAGE_CSS__*/
+
+    /* Override html/body sizing rule from stage CSS so UI fills screen */
+    html, body { width: 100% !important; height: 100% !important; overflow: hidden !important; background: var(--ui-bg) !important; }
+
+    .deck {
+      background: var(--ui-panel);
+      border-top: 1px solid var(--ui-border);
+      padding: 10px 18px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 50;
+    }
+    .blocks-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .block-pill {
+      flex: 0 0 auto; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: var(--ui-card); color: var(--ui-muted); border: 1px solid var(--ui-border);
+      white-space: nowrap;
+    }
+    .block-pill.active {
+      background: rgba(248, 228, 121, 0.16); color: var(--ui-accent);
+      border-color: var(--ui-accent); font-weight: 800;
+    }
+    .transport {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .scrubber {
+      flex: 1; min-width: 180px; accent-color: var(--ui-accent); height: 6px; cursor: pointer;
+    }
+    .timecode {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; color: #d5dbd6; min-width: 195px; text-align: right;
+    }
+    .status-note {
+      font-size: 11px; color: var(--ui-muted); max-width: 340px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-app">
+    <header class="topbar">
+      <div class="brand">
+        <span id="projectTitle">Talking-Head Project Studio</span>
+        <span class="pill" id="metaBadge">9:16 · 30fps</span>
+      </div>
+      <div class="controls-inline">
+        <label class="ctrl">fontPair
+          <select id="fontPairSelect">
+            <option value="">(Mặc định Timeline / Brand)</option>
+          </select>
+        </label>
+        <label class="ctrl">Theme
+          <select id="themeModeSelect">
+            <option value="studio_hybrid">studio_hybrid</option>
+            <option value="brand_strict">brand_strict</option>
+          </select>
+        </label>
+        <label class="ctrl">Safe Zone
+          <select id="safeModeSelect">
+            <option value="organic">organic</option>
+            <option value="ads">ads</option>
+          </select>
+        </label>
+        <label class="ctrl">CTA
+          <select id="ctaPlatformSelect">
+            <option value="tiktok">TikTok</option>
+            <option value="facebook">Facebook</option>
+            <option value="instagram">Instagram</option>
+          </select>
+        </label>
+        <label class="ctrl">Primary <input type="color" id="primaryPicker" /></label>
+        <label class="ctrl">Accent <input type="color" id="accentPicker" /></label>
+        <button id="muteBtn" style="display:none;">Audio: On</button>
+        <button class="export-btn" id="exportBtn">Tải timeline.json</button>
+      </div>
+    </header>
+
+    <main class="viewport-wrap" id="viewportWrap">
+      <div class="stage-frame" id="stageFrameBox">
+        <div id="stage-wrap">
+          <div id="stage-root">
+            <canvas id="c-l0" class="layer-canvas" width="1080" height="1920"></canvas>
+            <canvas id="c-l1" class="layer-canvas" width="1080" height="1920"></canvas>
+            <div id="dom-l1" class="layer-dom"></div>
+            <canvas id="c-l2" class="layer-canvas" width="1080" height="1920"></canvas>
+            <div id="dom-l3" class="layer-dom"></div>
+            <div id="dom-l4" class="layer-dom"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="deck">
+      <div class="blocks-bar" id="blocksBar"></div>
+      <div class="transport">
+        <button class="primary" id="playBtn">Play</button>
+        <button id="prevBtn">-1f</button>
+        <button id="nextBtn">+1f</button>
+        <input class="scrubber" id="scrubber" type="range" min="0" max="0" value="0" />
+        <div class="status-note" id="statusNote">Sẵn sàng</div>
+        <div class="timecode" id="timecode">00:00.0 / 00:00.0 · f0</div>
+      </div>
+    </footer>
+  </div>
+  <audio id="audioTrack" preload="auto"></audio>
+
+  <script>/*__ENGINE_JS__*/</script>
+  <script>
+    const DATA = /*__PREVIEW_DATA__*/null;
+    if (!DATA || !DATA.timeline) {
+      document.getElementById("projectTitle").textContent = "Không có dữ liệu preview dự án";
+      throw new Error("Missing PROJECT_PREVIEW_DATA");
+    }
+
+    const tl = DATA.timeline;
+    const fps = DATA.fps || 30;
+    const totalFrames = Math.max(1, DATA.totalFrames || 1);
+    const totalDur = totalFrames / fps;
+    const effects = tl.effects || [];
+    const captions = tl.captions || [];
+    const contours = DATA.contours || [];
+
+    const uiState = {
+      curFrame: 0,
+      playing: false,
+      muted: false,
+      fontPair: DATA.fontPair || tl.fontPair || (DATA.designSystem && DATA.designSystem.fontPair) || "",
+      themeMode: (DATA.designSystem && DATA.designSystem.themeMode) || "studio_hybrid",
+      safeMode: DATA.safeMode || "organic",
+      ctaPlatform: (DATA.handoffCta && DATA.handoffCta.platform) || "tiktok",
+      primary: (DATA.designSystem && DATA.designSystem.primary) || "#101211",
+      accent: (DATA.designSystem && DATA.designSystem.accent) || "#F8E479",
+      onAccent: (DATA.designSystem && DATA.designSystem.onAccent) || "#111210",
+      accentGlow: (DATA.designSystem && DATA.designSystem.accentGlow) || "#C8CE71"
+    };
+
+    const ctxObj = {
+      stageRoot: document.getElementById("stage-root"),
+      cL0: document.getElementById("c-l0"),
+      cL1: document.getElementById("c-l1"),
+      cL2: document.getElementById("c-l2"),
+      domL1: document.getElementById("dom-l1"),
+      domL3: document.getElementById("dom-l3"),
+      domL4: document.getElementById("dom-l4")
+    };
+
+    const stageWrap = document.getElementById("stage-wrap");
+    const stageFrameBox = document.getElementById("stageFrameBox");
+    const viewportWrap = document.getElementById("viewportWrap");
+    const scrubber = document.getElementById("scrubber");
+    const timecodeEl = document.getElementById("timecode");
+    const statusNoteEl = document.getElementById("statusNote");
+    const playBtn = document.getElementById("playBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const fontPairSelect = document.getElementById("fontPairSelect");
+    const themeModeSelect = document.getElementById("themeModeSelect");
+    const safeModeSelect = document.getElementById("safeModeSelect");
+    const ctaPlatformSelect = document.getElementById("ctaPlatformSelect");
+    const primaryPicker = document.getElementById("primaryPicker");
+    const accentPicker = document.getElementById("accentPicker");
+    const blocksBar = document.getElementById("blocksBar");
+    const audioEl = document.getElementById("audioTrack");
+
+    // Populate 8 fontPairs dynamically from unified engine
+    const pairs = (window.ReelsEffects && window.ReelsEffects.FONT_PAIRS) || {};
+    Object.keys(pairs).forEach((k) => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = `${k} — ${pairs[k].display} + ${pairs[k].body}`;
+      fontPairSelect.appendChild(opt);
+    });
+
+    fontPairSelect.value = uiState.fontPair;
+    themeModeSelect.value = uiState.themeMode;
+    safeModeSelect.value = uiState.safeMode;
+    ctaPlatformSelect.value = uiState.ctaPlatform;
+    primaryPicker.value = /^#[0-9a-fA-F]{6}$/.test(uiState.primary) ? uiState.primary : "#101211";
+    accentPicker.value = /^#[0-9a-fA-F]{6}$/.test(uiState.accent) ? uiState.accent : "#F8E479";
+
+    document.getElementById("projectTitle").textContent = `${DATA.projectName || "Project"} — Timeline Preview Studio`;
+    document.getElementById("metaBadge").textContent = `9:16 · ${fps}fps · ${totalDur.toFixed(1)}s (${totalFrames}f)`;
+    scrubber.max = String(totalFrames - 1);
+
+    if (DATA.audioSrc) {
+      audioEl.src = DATA.audioSrc;
+      muteBtn.style.display = "inline-block";
+    }
+
+    function fitStage() {
+      const pad = 26;
+      const availW = Math.max(220, viewportWrap.clientWidth - pad);
+      const availH = Math.max(260, viewportWrap.clientHeight - pad);
+      const scale = Math.min(availW / 1080, availH / 1920, 1);
+      stageFrameBox.style.width = `${Math.round(1080 * scale)}px`;
+      stageFrameBox.style.height = `${Math.round(1920 * scale)}px`;
+      stageWrap.style.transform = `scale(${scale.toFixed(4)})`;
+    }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+
+    // Decode filmstrip keyframes into cached Image objects
+    const keyframes = (DATA.keyframes || []).map((kf) => ({
+      frame: kf.frame,
+      bgImg: null,
+      fgImg: null
+    }));
+    const rawKeyframes = DATA.keyframes || [];
+
+    function loadImg(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = src;
+      });
+    }
+
+    async function preloadKeyframes() {
+      await Promise.all(
+        rawKeyframes.map(async (kf, idx) => {
+          const [bg, fg] = await Promise.all([loadImg(kf.bgUrl), loadImg(kf.subjectRgbaUrl)]);
+          keyframes[idx].bgImg = bg;
+          keyframes[idx].fgImg = fg;
+        })
+      );
+      renderCurrentFrame();
+    }
+
+    function getNearestMedia(fIdx) {
+      if (keyframes.length === 0) return { bgImg: null, fgImg: null };
+      let best = keyframes[0];
+      let bestDist = Math.abs(keyframes[0].frame - fIdx);
+      for (let i = 1; i < keyframes.length; i++) {
+        const d = Math.abs(keyframes[i].frame - fIdx);
+        if (d < bestDist) {
+          best = keyframes[i];
+          bestDist = d;
+        }
+      }
+      return best;
+    }
+
+    function computeContrastOnAccent(hex) {
+      const clean = String(hex || "#F8E479").replace("#", "");
+      if (clean.length !== 6) return "#111210";
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      return luma > 0.45 ? "#111210" : "#FFFFFF";
+    }
+
+    const blockButtons = effects.map((slot, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "block-pill";
+      const s0 = Number(slot.start || 0);
+      const s1 = Number(slot.end || s0);
+      btn.textContent = `${slot.effectId} (${s0.toFixed(1)}-${s1.toFixed(1)}s)`;
+      btn.onclick = () => {
+        stopPlayback();
+        seekTo(Math.min(totalFrames - 1, Math.round(s0 * fps) + 2), true);
+      };
+      blocksBar.appendChild(btn);
+      return { btn, start: s0, end: s1, slot };
+    });
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(1).padStart(4, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    function buildEffectiveDesignSystem() {
+      const ds = Object.assign({}, DATA.designSystem || {}, {
+        themeMode: uiState.themeMode,
+        primary: uiState.primary,
+        accent: uiState.accent,
+        onAccent: computeContrastOnAccent(uiState.accent),
+        accentGlow: uiState.accentGlow
+      });
+      if (uiState.fontPair && pairs[uiState.fontPair]) {
+        ds.fontPair = uiState.fontPair;
+        ds.fontDisplay = pairs[uiState.fontPair].display;
+        ds.fontBody = pairs[uiState.fontPair].body;
+        ds.fontSerif = pairs[uiState.fontPair].serif;
+        ds.fontImpact = pairs[uiState.fontPair].impact;
+      } else {
+        delete ds.fontPair;
+      }
+      return ds;
+    }
+
+    function renderCurrentFrame() {
+      const fIdx = uiState.curFrame;
+      const tSec = fIdx / fps;
+
+      let activeSlot = null;
+      for (const slot of effects) {
+        if (Number(slot.start) <= tSec && tSec < Number(slot.end)) {
+          activeSlot = slot;
+          break;
+        }
+      }
+      if (!activeSlot && effects.length > 0 && tSec >= Number(effects[effects.length - 1].end)) {
+        activeSlot = effects[effects.length - 1];
+      }
+
+      let p = 0.5;
+      let effId = "18_kinetic_captions";
+      let effProps = {};
+      let effCounter = null;
+      let effLabel = null;
+      let showLabel = false;
+
+      if (activeSlot) {
+        const s0 = Number(activeSlot.start);
+        const s1 = Number(activeSlot.end);
+        p = Math.max(0, Math.min(1, (tSec - s0) / Math.max(0.05, s1 - s0)));
+        effId = activeSlot.effectId;
+        effProps = Object.assign({}, activeSlot.props || {});
+        if (effId === "19_social_cta") {
+          const hcta = DATA.handoffCta || {};
+          Object.keys(hcta).forEach((k) => {
+            if (hcta[k] !== null && hcta[k] !== undefined && effProps[k] === undefined) {
+              effProps[k] = hcta[k];
+            }
+          });
+          effProps.platform = uiState.ctaPlatform || effProps.platform || "tiktok";
+        }
+        effCounter = activeSlot.counter ?? null;
+        effLabel = activeSlot.label ?? null;
+        showLabel = activeSlot.showLabel !== false;
+      }
+
+      let activeCap = null;
+      for (const cap of captions) {
+        if (Number(cap.start) <= tSec && tSec < Number(cap.end)) {
+          const c0 = Number(cap.start);
+          const c1 = Number(cap.end);
+          activeCap = {
+            text: cap.text,
+            progress: (tSec - c0) / Math.max(0.05, c1 - c0),
+            duration: c1 - c0,
+            position: cap.position || "auto"
+          };
+          break;
+        }
+      }
+
+      const hookCfg = tl.hookHeader || {};
+      let showHook = false;
+      if (hookCfg.enabled !== false) {
+        const hs = Number(hookCfg.start ?? 0);
+        const he = Number(hookCfg.end ?? 8.5);
+        showHook = tSec >= hs && tSec < he;
+      }
+
+      const media = getNearestMedia(fIdx);
+      const contour = contours.length > 0 ? contours[fIdx % contours.length] : [];
+      const ds = buildEffectiveDesignSystem();
+
+      window.ReelsEffectsEngine.renderFrame(ctxObj, {
+        bgImage: media.bgImg,
+        subjectRgbaCanvasOrImg: media.fgImg,
+        contour,
+        effectId: effId,
+        progress: p,
+        frameIndex: fIdx,
+        lang: tl.lang || "vi",
+        safeMode: uiState.safeMode,
+        designSystem: ds,
+        fontPair: uiState.fontPair || undefined,
+        props: effProps,
+        counter: effCounter,
+        effectLabel: effLabel,
+        showEffectLabel: showLabel,
+        showHookHeader: showHook,
+        bottomScrim: Boolean(tl.bottomScrim),
+        hookLine1: hookCfg.line1,
+        hookLine2: hookCfg.line2,
+        caption: activeCap
+      });
+
+      scrubber.value = String(fIdx);
+      timecodeEl.textContent = `${fmtTime(tSec)} / ${fmtTime(totalDur)} · f${fIdx}`;
+      statusNoteEl.textContent = `${effId} · ${(p * 100).toFixed(0)}%${activeCap ? " · " + activeCap.text.replace(/\*\*/g, "") : ""}`;
+      blockButtons.forEach((b) => {
+        b.btn.classList.toggle("active", tSec >= b.start && tSec < b.end);
+      });
+    }
+
+    function seekTo(idx, syncAudio) {
+      uiState.curFrame = Math.max(0, Math.min(totalFrames - 1, idx));
+      renderCurrentFrame();
+      if (syncAudio && DATA.audioSrc && isFinite(audioEl.duration)) {
+        audioEl.currentTime = Math.min(audioEl.duration, uiState.curFrame / fps);
+      }
+    }
+
+    let rafId = null;
+    let lastTick = 0;
+
+    function stopPlayback() {
+      uiState.playing = false;
+      playBtn.textContent = "Play";
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      audioEl.pause();
+    }
+
+    function tick(now) {
+      if (!uiState.playing) return;
+      if (DATA.audioSrc && !audioEl.paused && !audioEl.ended && isFinite(audioEl.currentTime)) {
+        const target = Math.min(totalFrames - 1, Math.round(audioEl.currentTime * fps));
+        if (target !== uiState.curFrame) seekTo(target, false);
+        if (uiState.curFrame >= totalFrames - 1) { stopPlayback(); return; }
+      } else if (now - lastTick >= 1000 / fps) {
+        lastTick = now;
+        if (uiState.curFrame + 1 >= totalFrames) { stopPlayback(); return; }
+        seekTo(uiState.curFrame + 1, false);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function togglePlay() {
+      if (uiState.playing) {
+        stopPlayback();
+        return;
+      }
+      if (uiState.curFrame >= totalFrames - 1) seekTo(0, true);
+      uiState.playing = true;
+      playBtn.textContent = "Pause";
+      lastTick = performance.now();
+      if (DATA.audioSrc) {
+        audioEl.currentTime = uiState.curFrame / fps;
+        audioEl.muted = uiState.muted;
+        audioEl.play().catch(() => {});
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    playBtn.onclick = togglePlay;
+    document.getElementById("prevBtn").onclick = () => { stopPlayback(); seekTo(uiState.curFrame - 1, true); };
+    document.getElementById("nextBtn").onclick = () => { stopPlayback(); seekTo(uiState.curFrame + 1, true); };
+    scrubber.oninput = (e) => { stopPlayback(); seekTo(Number(e.target.value), true); };
+
+    fontPairSelect.onchange = () => { uiState.fontPair = fontPairSelect.value; renderCurrentFrame(); };
+    themeModeSelect.onchange = () => { uiState.themeMode = themeModeSelect.value; renderCurrentFrame(); };
+    safeModeSelect.onchange = () => { uiState.safeMode = safeModeSelect.value; renderCurrentFrame(); };
+    ctaPlatformSelect.onchange = () => { uiState.ctaPlatform = ctaPlatformSelect.value; renderCurrentFrame(); };
+    primaryPicker.oninput = () => { uiState.primary = primaryPicker.value.toUpperCase(); renderCurrentFrame(); };
+    accentPicker.oninput = () => { uiState.accent = accentPicker.value.toUpperCase(); renderCurrentFrame(); };
+    muteBtn.onclick = () => {
+      uiState.muted = !uiState.muted;
+      audioEl.muted = uiState.muted;
+      muteBtn.textContent = uiState.muted ? "Audio: Off" : "Audio: On";
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const updated = JSON.parse(JSON.stringify(tl));
+      const ds = buildEffectiveDesignSystem();
+      updated.designSystem = ds;
+      if (uiState.fontPair) updated.fontPair = uiState.fontPair;
+      else delete updated.fontPair;
+      updated.effects = (updated.effects || []).map((slot) => {
+        if (slot.effectId === "19_social_cta") {
+          return Object.assign({}, slot, {
+            props: Object.assign({}, slot.props || {}, { platform: uiState.ctaPlatform })
+          });
+        }
+        return slot;
+      });
+      const blob = new Blob([JSON.stringify(updated, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "timeline_tuned.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+      if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+      else if (e.code === "ArrowLeft") { stopPlayback(); seekTo(uiState.curFrame - 1, true); }
+      else if (e.code === "ArrowRight") { stopPlayback(); seekTo(uiState.curFrame + 1, true); }
+    });
+
+    // Expose programmatic test hook for Playwright QA
+    window.__projectStudio = {
+      seekTo: (f) => { stopPlayback(); seekTo(f, false); },
+      setFontPair: (fp) => { fontPairSelect.value = fp; uiState.fontPair = fp; renderCurrentFrame(); },
+      setThemeMode: (tm) => { themeModeSelect.value = tm; uiState.themeMode = tm; renderCurrentFrame(); },
+      setPlatform: (pl) => { ctaPlatformSelect.value = pl; uiState.ctaPlatform = pl; renderCurrentFrame(); },
+      getState: () => ({
+        curFrame: uiState.curFrame,
+        totalFrames,
+        fontPair: uiState.fontPair,
+        themeMode: uiState.themeMode,
+        ctaPlatform: uiState.ctaPlatform,
+        keyframeCount: keyframes.length
+      })
+    };
+
+    preloadKeyframes();
+  </script>
+</body>
+</html>

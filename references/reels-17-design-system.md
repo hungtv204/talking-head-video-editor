@@ -75,9 +75,24 @@ eq=contrast=1.08:brightness=-0.02:saturation=0.84,colorbalance=rs=-0.03:gs=0.02:
 
 ---
 
-## 3. Typography System (100% Vietnamese Diacritic Safe)
+## 3. Typography System (13 Offline Vietnamese Fonts & 8 `fontPair` Presets)
 
-All fonts load locally from `resources/fonts/fonts.css` (`@font-face` WOFF2):
+All **13 Vietnamese-ready families (`90` `.woff2` files, `2.22 MB`)** load locally offline from `assets/fonts/fonts.css` (`Anton`, `Be Vietnam Pro`, `Cormorant Garamond`, `Dancing Script`, `JetBrains Mono`, `Lora`, `Merriweather`, `Montserrat`, `Oswald`, `Pangolin`, `Patrick Hand`, `Playfair Display`, `Space Grotesk`):
+
+| `fontPair` Key | `--font-display` | `--font-body` | `--font-serif` | Best Mood / Use Case |
+|---|---|---|---|---|
+| `editorial-luxury` | `Playfair Display` | `Be Vietnam Pro` | `Playfair Display` | Luxury, BĐS cao cấp, magazine (`16_cover_story`) |
+| `b2b-executive` | `Space Grotesk` | `Be Vietnam Pro` | `Playfair Display` | Modern B2B / Mar2B executive clarity |
+| `tech-blueprint` | `JetBrains Mono` | `Space Grotesk` | `Playfair Display` | AI pipelines, technical systems, data HUD |
+| `whiteboard-marker` | `Patrick Hand` | `Be Vietnam Pro` | `Patrick Hand` | Approchable explainer, doodle notes (`14_doodle_boil`) |
+| `chalk-sketch` | `Pangolin` | `Oswald` | `Pangolin` | Sketchy workshop / paper cut collage (`13_paper_cut`) |
+| `bold-viral-hook` | `Anton` | `Be Vietnam Pro` | `Playfair Display` | High-contrast 0–3s Hooks & bold viral reels |
+| `poetic-essay` | `Cormorant Garamond` | `Lora` | `Cormorant Garamond` | Thoughtful storytelling, cultural/market essay |
+| `modern-storyteller` | `Merriweather` | `Montserrat` | `Merriweather` | Authoritative documentary journalism & case studies |
+
+Select via `--font-pair <key>` on `load_handoff.py` / `render_reel.py`, `timeline.fontPair`, or live inside Interactive Preview Studio v3.
+
+### Default Stage Scale Table (`1080×1920`)
 
 | Role | Font Family | Weight / Size (`1080×1920`) | Tracking & Shadow |
 |---|---|---|---|
