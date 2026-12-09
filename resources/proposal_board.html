@@ -247,7 +247,9 @@
       return `${String(m).padStart(2, "0")}:${s}`;
     }
 
-    const catalog = window.ReelsEffectsEngine.CATALOG || [];
+    const coreCat = (window.ReelsEffectsEngine && window.ReelsEffectsEngine.CATALOG) || [];
+    const mcCat = (window.MasterclassFXPack && window.MasterclassFXPack.CATALOG) || [];
+    const catalog = coreCat.concat(mcCat);
 
     function renderTable() {
       const pane = document.getElementById("tablePane");
