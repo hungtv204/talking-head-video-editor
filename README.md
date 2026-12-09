@@ -1,6 +1,6 @@
-# Talking-Head Video Editor (`v1.2`)
+# Talking-Head Video Editor (`v1.3`)
 
-> **[Xem Live Interactive Preview Studio](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)** *(GitHub Pages — xem trực tiếp 45 hiệu ứng: 19 Core + 26 Masterclass, 5 lớp L0–L4, 8 `fontPair` & 3 mẫu CTA)*
+> **[Xem Live Interactive Preview Studio](https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html)** *(GitHub Pages — hỗ trợ deep-link `?fx=<effectId>&fontPair=<key>` cho 45 hiệu ứng, 5 lớp L0–L4, 8 `fontPair` & 3 mẫu CTA)*
 
 Hệ thống dựng video dọc Talking-Head (`1080×1920 @ 30fps`) **tách nền 5 lớp bằng AI cục bộ (0đ chi phí API)**, tối ưu tốc độ render **đa luồng (`--workers`) + SIMD LUT grading + WebP matte**, tích hợp trọn bộ **45 hiệu ứng Reels (19 Core + 26 Masterclass Pack)**, **13 font Việt hóa offline + 8 bộ `fontPair`**, **3 mẫu CTA nền tảng thật (`TikTok` / `Facebook` / `Instagram`)**, **nạp Design System trực tiếp từ Excel Handoff (`chien-luoc-noi-dung-bds`) & `_Brand kit`**, cùng gói mở rộng **Bất động sản & Remotion**.
 

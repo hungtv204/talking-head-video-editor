@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talking-Head Video Editor — Bảng Đề Xuất Hiệu Ứng Tương Tác</title>
+  <!--__FONTS_CSS_TAG__-->
+  <style>
+    :root {
+      --bg: #0b0d0c;
+      --panel: #131614;
+      --card: #1a1e1b;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f4ef;
+      --muted: #98a099;
+      --accent: #f8e479;
+      --ok: #6ee7b7;
+      --warn: #fca5a5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    /*__STAGE_CSS__*/
+    html, body {
+      width: 100% !important; height: 100% !important; overflow: hidden !important;
+      background: var(--bg) !important; color: var(--text);
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .app {
+      display: grid; grid-template-rows: auto 1fr;
+      width: 100vw; height: 100vh;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 15px; font-weight: 800; color: var(--accent); }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(248, 228, 121, 0.14); color: var(--accent);
+      border: 1px solid rgba(248, 228, 121, 0.35);
+      font-family: ui-monospace, monospace;
+    }
+    .density-wrap {
+      display: flex; align-items: center; gap: 10px; flex: 1; max-width: 440px; min-width: 240px;
+    }
+    .density-bar {
+      flex: 1; height: 10px; border-radius: 999px; overflow: hidden;
+      background: #222824; display: flex; border: 1px solid var(--border);
+    }
+    .density-clean { background: #34d399; transition: width 0.2s; }
+    .density-fx { background: var(--accent); transition: width 0.2s; }
+    .density-lbl { font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    select, button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #111; font-weight: 800; border-color: transparent; }
+    button.export { background: rgba(110, 231, 183, 0.16); color: var(--ok); border-color: rgba(110, 231, 183, 0.35); font-weight: 700; }
+
+    .main {
+      display: grid; grid-template-columns: 1fr 420px; overflow: hidden;
+    }
+    .table-pane {
+      overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px;
+      border-right: 1px solid var(--border);
+    }
+    .beat-row {
+      display: grid; grid-template-columns: 112px 1fr 220px 76px;
+      align-items: center; gap: 12px; padding: 11px 14px;
+      border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .beat-row:hover { border-color: rgba(248, 228, 121, 0.45); background: #171b18; }
+    .beat-row.active { border-color: var(--accent); background: rgba(248, 228, 121, 0.08); }
+    .beat-row.is-clean { opacity: 0.86; }
+    .beat-time { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--accent); }
+    .beat-dur { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .beat-quote { font-size: 13px; font-weight: 600; color: #fff; line-height: 1.35; }
+    .beat-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .beat-sel { width: 100%; font-size: 12px; padding: 6px 8px; }
+    .beat-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .toggle-btn {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .toggle-btn.on { background: rgba(248, 228, 121, 0.2); color: var(--accent); border-color: var(--accent); }
+    .toggle-btn.off { background: rgba(110, 231, 183, 0.14); color: var(--ok); border-color: rgba(110, 231, 183, 0.3); }
+    .cat-link { font-size: 10px; color: var(--muted); text-decoration: none; }
+    .cat-link:hover { color: var(--accent); text-decoration: underline; }
+
+    .stage-pane {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 14px; gap: 10px; background: radial-gradient(circle at 50% 40%, #171c19, #090b0a);
+    }
+    .phone-box {
+      position: relative; border-radius: 20px; overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78); background: #000;
+    }
+    #stage-wrap { width: 1080px; height: 1920px; transform-origin: top left; }
+    .stage-ctrl {
+      display: flex; align-items: center; gap: 8px; width: 100%; max-width: 380px;
+      background: var(--panel); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .layer-strip { display: flex; gap: 6px; font-size: 11px; color: var(--muted); }
+    .layer-strip label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .layer-strip input { accent-color: var(--accent); }
+    @media (max-width: 980px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: 1fr 420px; }
+      .beat-row { grid-template-columns: 95px 1fr 160px 68px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="projTitle">Bảng Đề Xuất Hiệu Ứng</h1>
+        <span class="pill" id="metaPill">0s</span>
+      </div>
+      <div class="density-wrap" title="Tỷ lệ Nói sạch vs Hiệu ứng điểm nhấn (chuẩn chuyên gia 70/30)">
+        <div class="density-bar">
+          <div class="density-clean" id="barClean" style="width:70%"></div>
+          <div class="density-fx" id="barFx" style="width:30%"></div>
+        </div>
+        <div class="density-lbl" id="densityLbl">Nói sạch 70% · FX 30%</div>
+      </div>
+      <div class="controls">
+        <select id="fontPairSel"></select>
+        <button class="export" id="exportBtn">Xuất timeline_da_duyet.json</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <section class="table-pane" id="tablePane"></section>
+      <aside class="stage-pane" id="stagePane">
+        <div class="phone-box" id="phoneBox">
+          <div id="stage-wrap">
+            <div id="stage-root">
+              <canvas id="c-l0" class="layer-canvas" width="1080" height="1920"></canvas>
+              <canvas id="c-l1" class="layer-canvas" width="1080" height="1920"></canvas>
+              <div id="dom-l1" class="layer-dom"></div>
+              <canvas id="c-l2" class="layer-canvas" width="1080" height="1920"></canvas>
+              <div id="dom-l3" class="layer-dom"></div>
+              <div id="dom-l4" class="layer-dom"></div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-ctrl">
+          <button class="primary" id="playBtn">Pause</button>
+          <input type="range" class="scrubber" id="scrubber" min="0" max="100" value="55" />
+          <span id="pctLbl" style="font-size:11px;min-width:34px;font-variant-numeric:tabular-nums">55%</span>
+        </div>
+        <div class="layer-strip">
+          <label><input type="checkbox" data-layer="L0" checked />L0</label>
+          <label><input type="checkbox" data-layer="L1" checked />L1</label>
+          <label><input type="checkbox" data-layer="L2" checked />L2</label>
+          <label><input type="checkbox" data-layer="L3" checked />L3</label>
+          <label><input type="checkbox" data-layer="L4" checked />L4</label>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>/*__ENGINE_JS__*/</script>
+  <script>/*__MC_PACK_JS__*/</script>
+  <script>
+    const DATA = /*__PROPOSAL_DATA__*/null;
+    const tl = DATA.timeline;
+    const slots = (tl.effects || []).map((s, idx) => Object.assign({}, s, {
+      _origEffectId: s.effectId === "18_kinetic_captions" ? "05_digital_zoom" : s.effectId,
+      _enabled: s.effectId !== "18_kinetic_captions",
+      _captionText: DATA.slotCaptions[idx] || "",
+      _note: DATA.slotNotes[idx] || "",
+      _bgImg: null,
+      _fgImg: null
+    }));
+
+    const ctxObj = {
+      stageRoot: document.getElementById("stage-root"),
+      cL0: document.getElementById("c-l0"),
+      cL1: document.getElementById("c-l1"),
+      cL2: document.getElementById("c-l2"),
+      domL1: document.getElementById("dom-l1"),
+      domL3: document.getElementById("dom-l3"),
+      domL4: document.getElementById("dom-l4")
+    };
+
+    const ui = {
+      curSlot: 0,
+      progress: 0.55,
+      playing: true,
+      fontPair: tl.fontPair || (tl.designSystem && tl.designSystem.fontPair) || "editorial-luxury",
+      layers: { L0: true, L1: true, L2: true, L3: true, L4: true }
+    };
+
+    document.getElementById("projTitle").textContent = `${DATA.projectName} — Bảng Đề Xuất Hiệu Ứng`;
+    document.getElementById("metaPill").textContent = `${DATA.durationSec.toFixed(1)}s · ${slots.length} đoạn`;
+
+    const fpSel = document.getElementById("fontPairSel");
+    const pairs = window.ReelsEffectsEngine.FONT_PAIRS || {};
+    Object.keys(pairs).forEach((k) => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = `${k} (${pairs[k].display} + ${pairs[k].body})`;
+      fpSel.appendChild(opt);
+    });
+    fpSel.value = ui.fontPair;
+
+    function fitStage() {
+      const pane = document.getElementById("stagePane");
+      const maxH = Math.max(260, pane.clientHeight - 96);
+      const maxW = Math.max(180, pane.clientWidth - 28);
+      const scale = Math.min(maxW / 1080, maxH / 1920, 0.42);
+      const box = document.getElementById("phoneBox");
+      box.style.width = `${Math.round(1080 * scale)}px`;
+      box.style.height = `${Math.round(1920 * scale)}px`;
+      document.getElementById("stage-wrap").style.transform = `scale(${scale.toFixed(4)})`;
+    }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+
+    function updateDensity() {
+      let fxSec = 0;
+      let cleanSec = 0;
+      let fxCount = 0;
+      slots.forEach((s) => {
+        const d = Math.max(0, Number(s.end) - Number(s.start));
+        if (s.effectId === "18_kinetic_captions") cleanSec += d;
+        else { fxSec += d; fxCount++; }
+      });
+      const tot = Math.max(0.1, fxSec + cleanSec);
+      const cleanPct = Math.round((cleanSec / tot) * 100);
+      const fxPct = 100 - cleanPct;
+      document.getElementById("barClean").style.width = cleanPct + "%";
+      document.getElementById("barFx").style.width = fxPct + "%";
+      const lbl = document.getElementById("densityLbl");
+      lbl.textContent = `Nói sạch ${cleanPct}% · FX ${fxPct}% (${fxCount} hiệu ứng)`;
+      lbl.style.color = fxPct > 45 ? "#fca5a5" : "#6ee7b7";
+    }
+
+    function fmtT(sec) {
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(1).padStart(4, "0");
+      return `${String(m).padStart(2, "0")}:${s}`;
+    }
+
+    const catalog = window.ReelsEffectsEngine.CATALOG || [];
+
+    function renderTable() {
+      const pane = document.getElementById("tablePane");
+      pane.innerHTML = "";
+      slots.forEach((slot, idx) => {
+        const row = document.createElement("div");
+        const isClean = slot.effectId === "18_kinetic_captions";
+        row.className = "beat-row" + (idx === ui.curSlot ? " active" : "") + (isClean ? " is-clean" : "");
+        row.onclick = (e) => {
+          if (e.target.tagName === "SELECT" || e.target.tagName === "BUTTON" || e.target.tagName === "A") return;
+          ui.curSlot = idx;
+          ui.progress = 0.0;
+          ui.playing = true;
+          document.getElementById("playBtn").textContent = "Pause";
+          renderTable();
+          drawNow();
+        };
+
+        const dur = (Number(slot.end) - Number(slot.start)).toFixed(1);
+        const timeCol = document.createElement("div");
+        timeCol.innerHTML = `<div class="beat-time">${fmtT(slot.start)}–${fmtT(slot.end)}</div><div class="beat-dur">${dur}s</div>`;
+
+        const infoCol = document.createElement("div");
+        infoCol.innerHTML = `<div class="beat-quote">${slot._captionText || "(Đoạn thoại)"}</div><div class="beat-note">${slot._note || ""}</div>`;
+
+        const sel = document.createElement("select");
+        sel.className = "beat-sel";
+        catalog.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.id === "18_kinetic_captions" ? "Nói sạch + Phụ đề (18)" : `${m.id} (${m.titleVi})`;
+          sel.appendChild(opt);
+        });
+        sel.value = slot.effectId;
+        sel.onchange = () => {
+          slot.effectId = sel.value;
+          if (sel.value !== "18_kinetic_captions") slot._origEffectId = sel.value;
+          slot._enabled = sel.value !== "18_kinetic_captions";
+          ui.curSlot = idx;
+          ui.progress = 0.0;
+          updateDensity();
+          renderTable();
+          drawNow();
+        };
+
+        const actCol = document.createElement("div");
+        actCol.className = "beat-actions";
+        const tbtn = document.createElement("button");
+        tbtn.className = "toggle-btn " + (isClean ? "off" : "on");
+        tbtn.textContent = isClean ? "Nói sạch" : "Bật FX";
+        tbtn.onclick = () => {
+          if (slot.effectId === "18_kinetic_captions") {
+            slot.effectId = slot._origEffectId || "05_digital_zoom";
+            slot._enabled = true;
+          } else {
+            slot._origEffectId = slot.effectId;
+            slot.effectId = "18_kinetic_captions";
+            slot._enabled = false;
+          }
+          ui.curSlot = idx;
+          ui.progress = 0.0;
+          updateDensity();
+          renderTable();
+          drawNow();
+        };
+        const link = document.createElement("a");
+        link.className = "cat-link";
+        link.href = `https://hungtv204.github.io/talking-head-video-editor/examples/preview_studio.html?fx=${encodeURIComponent(slot.effectId)}&fontPair=${encodeURIComponent(ui.fontPair)}`;
+        link.target = "_blank";
+        link.textContent = "Catalog ↗";
+        actCol.appendChild(tbtn);
+        actCol.appendChild(link);
+
+        row.appendChild(timeCol);
+        row.appendChild(infoCol);
+        row.appendChild(sel);
+        row.appendChild(actCol);
+        pane.appendChild(row);
+      });
+    }
+
+    function drawNow() {
+      const slot = slots[ui.curSlot];
+      if (!slot || !slot._bgImg) return;
+      const hookCfg = tl.hookHeader || {};
+      const showHook = hookCfg.enabled !== false && Number(slot.start) < Number(hookCfg.end || 7.0);
+      const capObj = slot._captionText
+        ? { text: slot._captionText, progress: 0.5, duration: 2.0, position: slot.effectId === "19_social_cta" ? "top" : "auto" }
+        : null;
+
+      window.ReelsEffectsEngine.renderFrame(ctxObj, {
+        bgImage: slot._bgImg,
+        subjectRgbaCanvasOrImg: slot._fgImg,
+        contour: DATA.contours[ui.curSlot % Math.max(1, DATA.contours.length)] || [],
+        effectId: slot.effectId,
+        progress: ui.progress,
+        frameIndex: Math.round(ui.progress * 45),
+        lang: tl.lang || "vi",
+        safeMode: "organic",
+        designSystem: tl.designSystem,
+        fontPair: ui.fontPair,
+        layers: ui.layers,
+        props: slot.props || {},
+        showEffectLabel: false,
+        showHookHeader: showHook,
+        bottomScrim: Boolean(tl.bottomScrim),
+        hookLine1: hookCfg.line1,
+        hookLine2: hookCfg.line2,
+        caption: capObj
+      });
+      const pct = Math.round(ui.progress * 100);
+      document.getElementById("scrubber").value = pct;
+      document.getElementById("pctLbl").textContent = pct + "%";
+    }
+
+    function loadImg(src) {
+      return new Promise((res) => {
+        if (!src) return res(null);
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+    }
+
+    Promise.all(
+      DATA.slotMedia.map(async (m, idx) => {
+        const [bg, fg] = await Promise.all([loadImg(m.bgUrl), loadImg(m.subjectRgbaUrl)]);
+        slots[idx]._bgImg = bg;
+        slots[idx]._fgImg = fg;
+      })
+    ).then(() => {
+      const qs = new URLSearchParams(window.location.search);
+      const sParam = qs.get("slot");
+      if (sParam !== null && !isNaN(Number(sParam))) {
+        ui.curSlot = Math.max(0, Math.min(slots.length - 1, Number(sParam)));
+      }
+      updateDensity();
+      renderTable();
+      drawNow();
+    });
+
+    let lastTs = 0;
+    function tick(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (ui.playing) {
+        ui.progress = (ui.progress + dt * 0.45) % 1.0;
+        drawNow();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    document.getElementById("playBtn").onclick = () => {
+      ui.playing = !ui.playing;
+      document.getElementById("playBtn").textContent = ui.playing ? "Pause" : "Play";
+    };
+    document.getElementById("scrubber").oninput = (e) => {
+      ui.playing = false;
+      document.getElementById("playBtn").textContent = "Play";
+      ui.progress = Number(e.target.value) / 100;
+      drawNow();
+    };
+    fpSel.onchange = () => {
+      ui.fontPair = fpSel.value;
+      renderTable();
+      drawNow();
+    };
+    document.querySelectorAll("[data-layer]").forEach((chk) => {
+      chk.onchange = () => {
+        ui.layers[chk.dataset.layer] = chk.checked;
+        drawNow();
+      };
+    });
+    document.getElementById("exportBtn").onclick = () => {
+      const out = JSON.parse(JSON.stringify(tl));
+      out.fontPair = ui.fontPair;
+      if (out.designSystem) out.designSystem.fontPair = ui.fontPair;
+      out.effects = slots.map((s) => ({
+        start: s.start,
+        end: s.end,
+        effectId: s.effectId,
+        showLabel: false,
+        props: s.props || {}
+      }));
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "timeline_da_duyet.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+
+    window.__proposalBoard = {
+      selectSlot: (idx) => { ui.curSlot = idx; ui.progress = 0.65; ui.playing = false; renderTable(); drawNow(); },
+      toggleSlot: (idx) => {
+        const s = slots[idx];
+        s.effectId = s.effectId === "18_kinetic_captions" ? s._origEffectId : "18_kinetic_captions";
+        updateDensity(); renderTable(); drawNow();
+      }
+    };
+  </script>
+</body>
+</html>

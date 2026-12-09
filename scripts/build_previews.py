@@ -569,14 +569,54 @@ def build_interactive_studio_html(poster_png: Path) -> Path:
     requestAnimationFrame(tick);
   }}
 
+  function applyUrlParams() {{
+    const rawHash = window.location.hash ? window.location.hash.replace(/^#/, "") : "";
+    const qs = window.location.search || (rawHash.includes("=") ? "?" + rawHash : "");
+    if (!qs) return;
+    const params = new URLSearchParams(qs);
+    const packParam = params.get("pack");
+    if (packParam && ["all", "core", "masterclass"].includes(packParam)) {{
+      state.packFilter = packParam;
+      document.querySelectorAll("[data-pack]").forEach((b) => b.classList.toggle("is-active", b.dataset.pack === state.packFilter));
+    }}
+    const fpParam = params.get("fontPair") || params.get("fontpair");
+    if (fpParam && (window.ReelsEffectsEngine.FONT_PAIRS || {{}})[fpParam]) {{
+      state.fontPair = fpParam;
+      document.getElementById("font-pair-select").value = fpParam;
+    }}
+    const ctaParam = params.get("cta");
+    if (ctaParam && ["tiktok", "facebook", "instagram"].includes(ctaParam.toLowerCase())) {{
+      state.ctaPlatform = ctaParam.toLowerCase();
+      document.querySelectorAll("[data-cta]").forEach((b) => b.classList.toggle("is-active", b.dataset.cta === state.ctaPlatform));
+    }}
+    const fxParam = params.get("fx");
+    if (fxParam) {{
+      const found = (window.ReelsEffectsEngine.CATALOG || []).find(
+        (m) => m.id === fxParam || m.alias === fxParam
+      );
+      if (found) {{
+        state.effectId = found.id;
+        state.progress = 0.0;
+        state.frameIndex = 0;
+        if (!packParam && state.packFilter !== "all") {{
+          state.packFilter = "all";
+          document.querySelectorAll("[data-pack]").forEach((b) => b.classList.toggle("is-active", b.dataset.pack === "all"));
+        }}
+      }}
+    }}
+  }}
+
   Promise.all([
     new Promise((r) => {{ const i = new Image(); i.onload = () => r(i); i.src = BG_DATA; }}),
     new Promise((r) => {{ const i = new Image(); i.onload = () => r(i); i.src = FG_DATA; }})
   ]).then(([bg, fg]) => {{
     state.bgImage = bg;
     state.subjectRgbaCanvasOrImg = fg;
+    applyUrlParams();
     fitStage();
     renderSidebar();
+    const activeEl = document.querySelector(".fx-item.active");
+    if (activeEl) activeEl.scrollIntoView({{ block: "center" }});
     renderInspector();
     drawNow();
     requestAnimationFrame(tick);

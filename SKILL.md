@@ -1,17 +1,16 @@
 ---
 name: talking-head-video-editor
 description: >-
-  Priority #1 Talking-Head 9:16 Video Editor (v1.2) with 45 rotoscoped visual
+  Priority #1 Talking-Head 9:16 Video Editor (v1.3) with 45 rotoscoped visual
   effects (17+2 Core + 26 Masterclass FX Pack via RVM ONNX 5-Layer Stack, SIMD
   LUT grading + parallel Playwright render, 13 offline Vietnamese fonts + 8
-  fontPairs, 3-platform TikTok/Facebook/Instagram CTA, and Interactive Catalog +
-  Project Timeline Preview Studio), natively wired to `chien-luoc-noi-dung-bds`
-  Excel Handoffs (.xlsx) and `_Brand kit` real brand Design Systems
-  (studio_hybrid / brand_strict, WCAG contrast guard, Zero-Fabrication).
+  fontPairs, 3-platform TikTok/Facebook/Instagram CTA, Interactive Proposal
+  Board with 70/30 pacing bar, and ?fx= Deep-Link Preview Studio), natively
+  wired to `chien-luoc-noi-dung-bds` Excel Handoffs (.xlsx) and `_Brand kit`.
   Includes Priority #2 Real-Estate & Remotion extensions.
 ---
 
-# Talking-Head Video Editor (`v1.2`)
+# Talking-Head Video Editor (`v1.3`)
 
 Unified production skill for vertical Talking-Head Reels, TikTok, Shorts, and Real-Estate videos (`1080×1920`, `30fps`, H.264/AAC) at **zero paid API cost**.
 
@@ -25,9 +24,10 @@ Unified production skill for vertical Talking-Head Reels, TikTok, Shorts, and Re
    - **Direct Excel & Workspace Handoff (`scripts/load_handoff.py`)**: Reads `chien-luoc-noi-dung-bds` `.xlsx` workbooks (`Chiến lược kênh`, `Nhận diện video`, `Kho tư liệu`, `Kế hoạch 4 tuần` cols `B–Q`) and `_Brand kit/` (`Signature/SIGNATURE_*.md`, `Avatar/`, `Logo/`, `Nhac/`, `Mau-va-chu/`, `Mau-dung/`).
    - **High-Speed Parallel Playwright Chromium + FFmpeg Renderer (`scripts/render_reel.py`)**: SIMD uint8 LUT grading (`~25×` faster color grade), WebP alpha L2 matte transfer, and `--workers N` parallel Playwright chunk rendering (`auto` defaults up to `4` workers on multi-core CPUs) -> lossless concat -> audio/SFX mix + `alimiter`, `5×4` contact sheet, `DANH_SACH_TEP_DA_DUNG.md`, and `<stem>_qa_report.json` (`renderStats`).
    - **13 Offline Vietnamese Fonts + 8 Curated `fontPair` Presets**: Bundled in `assets/fonts/` (`90` `.woff2` files, `2.22 MB`) and selectable via `--font-pair` or interactive Preview Studio (`editorial-luxury`, `b2b-executive`, `tech-blueprint`, `whiteboard-marker`, `chalk-sketch`, `bold-viral-hook`, `poetic-essay`, `modern-storyteller`).
-   - **Dual Interactive Preview Studio (`v3`)**:
-     - Catalog Audition: [examples/preview_studio.html](examples/preview_studio.html) (`45` effects with `Core (19)` / `Masterclass (26)` filter tabs, `L0–L4` toggles, 8 `fontPair`s, Brand Presets, 3-platform CTA).
-     - Project Timeline Scrubber (`--preview-only` / `--preview-serve`): generates `preview_studio_<stem>.html` in `~1–2s` to scrub the real project timeline, toggle `fontPair` / `studio_hybrid` / `brand_strict` / colors / CTA platform live, and export updated `timeline.json` before committing to full MP4 render.
+   - **Dual Interactive Preview Studio (`v3`) & Proposal Board (`v1.3`)**:
+     - Catalog Audition with `?fx=` Deep-Links: [examples/preview_studio.html](examples/preview_studio.html) (`45` effects with `Core (19)` / `Masterclass (26)` filter tabs, `?fx=<id>&fontPair=<key>&cta=<plat>`, `L0–L4` toggles, 8 `fontPair`s, Brand Presets, 3-platform CTA).
+     - Interactive Proposal Board (`scripts/build_proposal_board.py`): builds `de_xuat_hieu_ung_<stem>.html` in `~1-2s` with a `70/30` pacing density bar, clickable beat rows animating on the real subject face, per-row enable/disable & effect swapper, and `timeline_da_duyet.json` export.
+     - Project Timeline Scrubber (`--preview-only` / `--preview-serve`): generates `preview_studio_<stem>.html` to scrub the full timeline frame-by-frame before committing to MP4 render.
 
 2. **Priority #2 — Supplementary Extensions (Real-Estate & Remotion from `video-director-bds`)**
    - Activate only when the video requires **3D Satellite Maps / GeoJSON project boundaries**, multi-scene **property tours**, **Remotion `.tsx` timelines**, or detailed BĐS brief intake:
@@ -46,6 +46,7 @@ Read [references/workspace-and-handoff-contract.md](references/workspace-and-han
 4. **Never Overwrite or Mutate Originals**: Keep source clips untouched. Store intermediates in `<TenVietTat>/7 Bản dựng/<MaVideo>/` (always writing `DANH_SACH_TEP_DA_DUNG.md`) and version final renders as `_v1`, `_v2`, ... inside `<TenVietTat>/3 Video hoàn chỉnh/YYYY-MM/`.
 5. **Safe End Card**: Keep phone numbers, Zalo IDs, URLs, and QR codes **off** `19_social_cta` (in-channel actions only: follow, comment keyword, save, message).
 6. **9:16 Safe Zones**: `--safe-mode organic` (`top >= 270px`, `bottom >= 500px`, `right >= 180px`) or `ads` (`bottom >= 672px`). Captions auto-shift to `top: 280px` whenever `19_social_cta` is active.
+7. **70/30 Expert Pacing Rule (No Effect Overload)**: For 1–2 min expert / B2B / BĐS talking-head videos, dedicate **60–70% of runtime to clean talking + kinetic captions (`18_kinetic_captions`)** and limit hero effects to **4–6 cohesive moments** matching the brand tone (avoid mixing bright/playful stickers like `14_doodle_boil`, `26_day_dial`, `42_impact_frame` into serious advisory clips). Always build an Interactive Proposal Board (`scripts/build_proposal_board.py`) and attach `?fx=<id>` live preview links to every row in chat proposals before full MP4 rendering.
 
 ---
 
@@ -64,8 +65,12 @@ python scripts/extract_matte.py --input "<source.mp4>" --out-dir "<build_dir>/ma
 ```
 - Produces `matte_alpha.mp4`, `contours.json` (for `13_paper_cut` sticker edge & `14_doodle_boil` 7.5fps contour), and `metadata.json`.
 
-### Step 3: Audition in Interactive Preview Studio (Project & Catalog)
-- **Project Timeline Preview (`~2s`, recommended before full MP4 render)**:
+### Step 3: Audition in Interactive Proposal Board & Preview Studio (Before MP4 Render)
+- **Interactive Proposal Board (`~2s`, recommended for client/director sign-off)**:
+```bash
+python scripts/build_proposal_board.py --timeline "<build_dir>/timeline.json" --out "<build_dir>/de_xuat_hieu_ung.html"
+```
+- **Project Timeline Preview (`--preview-only` / `--preview-serve`)**:
 ```bash
 # Offline standalone HTML (scrub effects, switch 8 fontPairs, tune colors, export timeline.json)
 python scripts/render_reel.py --timeline "<build_dir>/timeline.json" --handoff "<workbook.xlsx>" --video-id BDS-01 --out "<final_v1.mp4>" --preview-only
